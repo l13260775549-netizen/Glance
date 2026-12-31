@@ -1,10 +1,10 @@
-# Glance 0.4.0
+# Glance 0.4.1
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
 Open Glance and use Codex as usual. Glance reads local Codex records in read-only mode. The floating window and its hooks require no API key and make no extra AI calls. Your client's normal usage limits and charges still apply. Claude Code is excluded.
 
-## Connect Antigravity or Grok Build to one project
+## Connect Antigravity, Grok Build or Qwen Code to one project
 
 Choose the client you use. Set `client` and the project root in the example for your system. The preview prints the proposed configuration. The install command adds Glance hooks to that project only. Keep Glance running, then reopen the project and start a new task.
 
@@ -13,6 +13,7 @@ Choose the client you use. Set `client` and the project root in the example for 
 | Antigravity App, IDE or CLI | `antigravity` | `.agents/hooks.json` |
 | Grok Build Terminal UI | `grok` | `.grok/hooks/glance.json` |
 | Grok Build Agents Window | `grok-desktop` | `.cursor/hooks.json` |
+| Qwen Code | `qwen` | `.qwen/settings.json` |
 
 **Windows · PowerShell** — Run from the folder containing `Glance.exe`.
 
@@ -40,6 +41,12 @@ To disconnect later, run `"$glance" --remove-hooks "$client" "$project"` with th
 - Only enable hooks in projects you trust. Review existing hook commands first. Antigravity may require workspace trust. Grok Terminal UI requires project trust via `/hooks-trust`. The generated Grok commands use the default PowerShell on Windows and `sh` on macOS. A custom `GROK_SHELL` may require different quoting.
 - Keep the generated entries local. They contain the absolute path to Glance, and sharing them could cause commands to run on other machines. Remove hooks before moving Glance, then reinstall them from the new location.
 - Glance uses event metadata to track new activity. It does not retain prompt text or tool output, approve tool calls or submit messages. Hooks are experimental. Task details depend on the events the client supplies.
+
+Review Qwen Code's project hooks before approving them. A Qwen Stop can be followed by more work. Glance shows a stop without assuming success. Use the `grok` command for Grok Build terminal. The desktop client may use the Cursor process name and environment.
+
+### Kimi Code CLI
+
+Run `.\Glance.exe --hooks-config kimi | Out-Host` on Windows or `"$glance" --hooks-config kimi` on macOS. Inspect the paths and append the printed `[[hooks]]` entries once to `~/.kimi-code/config.toml`. Restart Kimi Code CLI. Windows requires Git Bash. These rules apply across projects. Glance never edits that file. To disconnect, remove only the rules referencing `--hook kimi`. All hook tests use simulated clients.
 
 ## Change the language
 
@@ -91,7 +98,7 @@ Drag the window. It turns horizontal at the top and bottom, vertical at the side
 
 ## Optional MCP access
 
-MCP is optional and restricted to Codex. Run Glance with `--mcp-config` to print the configuration. There is no tray or menu bar copy command in 0.4.0. Add or update the section in `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Only Codex can launch Glance directly with `--mcp`. Antigravity and Grok tasks stay out of MCP results.
+MCP is optional and restricted to Codex. Run Glance with `--mcp-config` to print the configuration. There is no tray or menu bar copy command in 0.4.1. Add or update the section in `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Only Codex can launch Glance directly with `--mcp`. Antigravity and Grok tasks stay out of MCP results.
 
 The only tool, `progress`, accepts `{}` for all Codex tasks or `{"id":"B"}` for one. A typical result is `[["A",76,"run"],["B",42,"stuck"]]`. It contains only temporary labels, percentages and status codes. The codes stay the same across languages. No title, path, chat ID or message is included. Tool registration and explicit calls can cost tokens. The floating window makes no such calls. There is no network listener.
 

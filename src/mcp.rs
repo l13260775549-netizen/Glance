@@ -27,23 +27,46 @@ fn compact(tasks: &[Task]) -> Summary {
 pub struct Snapshot {
     file: PathBuf,
     last: Option<Summary>,
+    retry: Option<std::time::Instant>,
 }
 impl Snapshot {
     pub fn new(dir: &Path) -> Self {
         let mut current = Self {
             file: dir.join("progress.json"),
             last: None,
+            retry: None,
         };
         current.publish(&[]);
         current
     }
     pub fn publish(&mut self, tasks: &[Task]) {
+        self.retry = None;
         let data = compact(tasks);
-        if self.last.as_ref() != Some(&data)
-            && config::atomic(&self.file, &serde_json::to_vec(&data).unwrap()).is_ok()
-        {
-            self.last = Some(data)
+        if self.last.as_ref() == Some(&data) {
+            return;
         }
+        if config::atomic(&self.file, &serde_json::to_vec(&data).unwrap()).is_ok() {
+            self.last = Some(data);
+        } else {
+            // A reader can temporarily prevent a Windows file replacement.
+            // A quiet task may never trigger another watcher notification.
+            self.retry = Some(std::time::Instant::now() + std::time::Duration::from_millis(250));
+        }
+    }
+    pub fn retry_delay(&mut self, tasks: &[Task], delay: u32) -> u32 {
+        if self
+            .retry
+            .is_some_and(|due| due <= std::time::Instant::now())
+        {
+            self.publish(tasks);
+        }
+        self.retry.map_or(delay, |due| {
+            delay.min(
+                (due.saturating_duration_since(std::time::Instant::now())
+                    .as_millis() as u32)
+                    .max(1),
+            )
+        })
     }
 }
 impl Drop for Snapshot {
@@ -158,6 +181,22 @@ fn serve_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recover_after_snapshot_write_failure_without_another_event() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("progress.json");
+        fs::create_dir(&path).unwrap();
+        let mut snap = Snapshot::new(tmp.path());
+        let tasks = demo(2);
+        snap.publish(&tasks);
+        assert!(snap.retry.is_some());
+        fs::remove_dir(&path).unwrap();
+        snap.retry = Some(std::time::Instant::now());
+        assert_eq!(snap.retry_delay(&tasks, 1500), 1500);
+        let read: Summary = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert_eq!(read, compact(&tasks));
+        assert!(snap.retry.is_none());
+    }
     #[test]
     fn codex_transport_never_includes_hook_clients() {
         let tasks = crate::diagnostic::platform_demo(crate::i18n::Language::En);

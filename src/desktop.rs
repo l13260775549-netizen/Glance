@@ -761,6 +761,9 @@ fn smoke_step(desk: &mut Desk, step: usize, t: Ms) {
     desk.dirty = true
 }
 pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) -> io::Result<()> {
+    let integration =
+        matches!(mode, Mode::Measure(_)) && std::env::var_os("GLANCE_TEST_PROFILE").is_some();
+    let mut report_pending = integration;
     let demo_mode = matches!(mode, Mode::Smoke(_) | Mode::Demo(..) | Mode::Platforms(_));
     let smoke = matches!(mode, Mode::Smoke(_));
     let mut desk = Desk::new(dir.clone(), demo_mode, host.screens());
@@ -811,7 +814,7 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
     while live {
         let t = start.elapsed().as_millis() as Ms;
         if let Mode::Measure(seconds) = mode {
-            if t >= seconds as Ms * 1000 {
+            if t >= seconds as Ms * 1000 || (integration && dir.join("finish").is_file()) {
                 break;
             }
         }
@@ -851,6 +854,7 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
                 s.publish(&event.tasks)
             }
             desk.update(event, t);
+            report_pending = integration;
         }
         // On a slow desktop keep observing the actual finish until the frame
         // with 100% is submitted. An absent or stuck finish still fails.
@@ -900,6 +904,25 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
                     &pixels,
                 );
                 host.set_visible(true);
+                if report_pending {
+                    // Only test profiles export the sanitized view model, after
+                    // presenting a native frame. Never change hook admission.
+                    let rows: Vec<_> = desk
+                        .v
+                        .tasks
+                        .iter()
+                        .filter(|task| task.provider().is_some())
+                        .map(|task| {
+                            serde_json::json!({
+                                "source":task.id.split(':').next(),
+                                "key":task.key, "work":task.work, "status":task.status,
+                                "percent":(!task.status_only()).then_some(task.percent),
+                            })
+                        })
+                        .collect();
+                    atomic(&dir.join("hook-state.json"), &serde_json::to_vec(&rows)?)?;
+                    report_pending = false;
+                }
                 if smoke && (10..=11).contains(&step) {
                     // Test data only. Observe the number painted in this specific
                     // native frame, never an inferred value from the target.
@@ -919,6 +942,9 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
         }
         if smoke {
             delay = delay.min((due - t).max(1) as u32)
+        }
+        if let Some(s) = &mut snapshot {
+            delay = s.retry_delay(&desk.v.tasks, delay);
         }
         let events = host.events(
             delay,

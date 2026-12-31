@@ -44,7 +44,26 @@ fn probe() {
     }
 }
 fn launch(mode: desktop::Mode) -> std::io::Result<()> {
-    let tmp = if !matches!(mode, desktop::Mode::Real) {
+    // Integration tests run the shipping hook executable in separate processes.
+    // Require an explicit, empty, shared profile before taking the normal lock.
+    let integration = matches!(mode, desktop::Mode::Measure(_))
+        && std::env::var_os("GLANCE_TEST_PROFILE").is_some();
+    if integration {
+        let dir = config::profile();
+        if !dir.is_absolute()
+            || std::env::var_os("ISLAND_CONFIG_DIR").is_none()
+            || std::env::var_os("GLANCE_TEST_PROFILE").as_deref() != Some(dir.as_os_str())
+            || std::env::var_os("CODEX_HOME").is_none()
+            || dir.is_symlink()
+            || std::fs::read_dir(&dir)?.next().is_some()
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Expected an isolated, empty test profile",
+            ));
+        }
+    }
+    let tmp = if !integration && !matches!(mode, desktop::Mode::Real) {
         Some(tempfile::tempdir()?)
     } else {
         None

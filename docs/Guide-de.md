@@ -1,10 +1,10 @@
-# Glance 0.4.0
+# Glance 0.4.1
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
 Öffne Glance und arbeite wie gewohnt mit Codex. Glance hat nur Lesezugriff auf die lokalen Codex-Daten. Die Anzeige und die Hooks benötigen keinen API-Schlüssel und führen keine zusätzlichen KI-Aufrufe aus. Es gelten weiterhin die normalen Preise und Nutzungslimits deines Clients. Verbindungen von Claude Code werden abgelehnt.
 
-## Antigravity oder Grok Build für ein Projekt einrichten
+## Antigravity, Grok Build oder Qwen Code für ein Projekt einrichten
 
 Wähle deinen Client aus der Tabelle. Passe im Beispiel für dein System den Wert von `client` und den Pfad zum Projektordner an. Mit `--hooks-config` siehst du die vorgeschlagene Konfiguration. Mit `--install-hooks` fügst du die Hooks nur in diesem Projekt hinzu. Lass Glance laufen, öffne das Projekt erneut und starte eine neue Aufgabe.
 
@@ -13,6 +13,7 @@ Wähle deinen Client aus der Tabelle. Passe im Beispiel für dein System den Wer
 | Antigravity App, IDE oder CLI | `antigravity` | `.agents/hooks.json` |
 | Grok Build Terminal UI | `grok` | `.grok/hooks/glance.json` |
 | Grok Build Agents Window | `grok-desktop` | `.cursor/hooks.json` |
+| Qwen Code | `qwen` | `.qwen/settings.json` |
 
 **Windows · PowerShell** — Führe die Befehle im Ordner mit `Glance.exe` aus.
 
@@ -40,6 +41,12 @@ Zum Entfernen verwende `"$glance" --remove-hooks "$client" "$project"` mit dense
 - Aktiviere Hooks nur in vertrauenswürdigen Projekten und prüfe zuerst die bereits eingetragenen Befehle. Antigravity kann eine Bestätigung für den Arbeitsbereich verlangen. In Grok Terminal UI musst du das Projekt über `/hooks-trust` freigeben. Die Grok-Befehle setzen unter Windows die standardmäßige PowerShell und unter macOS `sh` voraus. Bei einer anderen `GROK_SHELL` musst du eventuell die Anführungszeichen anpassen.
 - Die Einträge enthalten den absoluten Pfad zu Glance. Übernimm sie nicht ins Repository, da die Befehle sonst auch auf anderen Rechnern laufen könnten. Entferne die Hooks vor dem Verschieben von Glance und richte sie am neuen Ort erneut ein.
 - Die Hooks sind experimentell. Die Anzeige hängt von den Ereignissen des jeweiligen Clients ab. Glance wertet nur deren Metadaten aus und speichert weder Eingabetexte noch Werkzeugausgaben. Es genehmigt keine Werkzeugaufrufe und sendet keine Nachrichten.
+
+Prüfe die Projekthooks von Qwen Code vor der Freigabe. Ein Stop kann weitere Arbeit nach sich ziehen und gilt deshalb nicht als Erfolg. Starte Grok Build im Terminal mit `grok`.
+
+### Kimi Code CLI
+
+Führe unter Windows `.\Glance.exe --hooks-config kimi | Out-Host` aus. Starte auf dem Mac Glance mit `--hooks-config kimi`. Prüfe die Pfade, füge die ausgegebenen `[[hooks]]` einmal in `~/.kimi-code/config.toml` ein und starte Kimi Code CLI neu. Unter Windows ist Git Bash erforderlich. Die Regeln gelten für alle Projekte. Glance ändert die Datei nie selbst. Entferne zum Trennen nur die Regeln mit `--hook kimi`. Die Tests verwenden simulierte Clients.
 
 ## Auf Deutsch umstellen
 
@@ -91,7 +98,7 @@ Ziehe das Fenster an die gewünschte Stelle. Oben und unten ordnet es die Balken
 
 ## Optionaler Zugriff über MCP
 
-MCP ist optional und nur für Codex verfügbar. Starte Glance mit `--mcp-config`, um die Konfiguration auszugeben. In 0.4.0 entfällt der Kopierbefehl in der Menüleiste und im Infobereich. Füge den Abschnitt in `~/.codex/config.toml` oder `%USERPROFILE%\.codex\config.toml` ein. Ersetze einen vorhandenen gleichnamigen Abschnitt. Wenn du `CODEX_HOME` gesetzt hast, nutze diesen Ordner. Der Zugriff über `--mcp` funktioniert nur, wenn Codex Glance direkt startet. Ergebnisse über MCP enthalten keine Aufgaben aus Antigravity oder Grok.
+MCP ist optional und nur für Codex verfügbar. Starte Glance mit `--mcp-config`, um die Konfiguration auszugeben. In 0.4.1 entfällt der Kopierbefehl in der Menüleiste und im Infobereich. Füge den Abschnitt in `~/.codex/config.toml` oder `%USERPROFILE%\.codex\config.toml` ein. Ersetze einen vorhandenen gleichnamigen Abschnitt. Wenn du `CODEX_HOME` gesetzt hast, nutze diesen Ordner. Der Zugriff über `--mcp` funktioniert nur, wenn Codex Glance direkt startet. Ergebnisse über MCP enthalten keine Aufgaben aus Antigravity oder Grok.
 
 Das einzige Werkzeug `progress` gibt mit `{}` alle Codex-Aufgaben und mit `{"id":"B"}` nur B zurück. Eine typische Antwort ist `[["A",76,"run"],["B",42,"stuck"]]`. Sie enthält nur vorläufige Kennungen, Prozentwerte und sprachunabhängige Statuscodes. Titel, Pfade, Chat-IDs und Nachrichten werden nicht übertragen. Das Einbinden und gezielte Aufrufen des Werkzeugs kann Tokens kosten. Die laufende Anzeige benötigt keine Aufrufe. Die App öffnet keinen Netzwerkport.
 

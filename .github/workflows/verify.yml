@@ -1,0 +1,77 @@
+name: Native integration
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    # Never run a paid private-repository build after a visibility change.
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            app: outputs/Glance.exe
+          - runner: macos-15
+            app: target/release/glance
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      APP: ${{ matrix.app }}
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check toolchain and formatting
+        shell: bash
+        run: |
+          set -eu
+          rustc --version
+          python --version
+          cargo fmt --check
+      - name: Test, build and inspect the portable Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/build-windows.ps1
+          python scripts/check-release.py --windows-only outputs
+      - name: Test and build the native macOS executable
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -eu
+          cargo test --locked --release
+          cargo build --locked --release
+      - name: Check configuration, client restrictions and privacy
+        shell: bash
+        run: |
+          set -eu
+          python scripts/check-hooks.py "$APP"
+          python scripts/check-stdio.py "$APP"
+          node scripts/check-mcp.cjs "$APP"
+      - name: Simulate clients through native hooks and the overlay
+        shell: bash
+        run: python scripts/check-integration.py "$APP"
+      - name: Exercise concurrent tasks, progress and load
+        shell: bash
+        run: |
+          set -eu
+          python scripts/check-live.py "$APP"
+          python scripts/check-load.py "$APP"
+          python scripts/check-pacing.py "$APP"
+      - name: Render the four languages and check native windows
+        shell: bash
+        run: python scripts/check-languages.py "$APP" --native

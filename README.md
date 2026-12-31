@@ -14,7 +14,7 @@
   <a href="docs/Guide-de.md">Deutsch</a>
 </p>
 
-余光是用 Rust 写的 macOS 和 Windows 桌面浮窗。**0.4.0 预览版**可以在同一个胶囊里显示 Codex、Google Antigravity 和 Grok Build 的任务，提醒你哪项需要确认、哪项已经结束。
+余光是用 Rust 写的 macOS 和 Windows 桌面浮窗。**0.4.1 预览版**可以在同一个胶囊里显示 Codex、Google Antigravity、Grok Build、Qwen Code 和 Kimi Code CLI 的任务，提醒你哪项需要确认、哪项已经结束。
 
 浮窗在本机刷新，不调用模型，不需要 API Key，也不额外消耗模型 token。你在各客户端运行的任务仍按各自的订阅或用量计费。
 
@@ -24,14 +24,14 @@
 
 上方是 12 秒的 Codex 模拟任务演示，时间经过压缩。只有确认主任务成功结束，余光才会显示 **100%**。
 
-## 试用 0.4.0
+## 试用 0.4.1
 
-[下载 Windows x64 便携版](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.0/Glance-Windows-x64.zip) · [版本说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.0) · [从源码构建](docs/Development.md)
+[下载 Windows x64 便携版](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.1/Glance-Windows-x64.zip) · [版本说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.1) · [从源码构建](docs/Development.md)
 
-完整解压到固定位置，退出旧版，双击 `Glance.exe`。此版 Windows 程序未签名，已修复 Windows 11 上胶囊外露出灰色方角的问题。macOS 本次仅提供源码。运行 `.\Glance.exe --demo-platforms --lang zh` 即可预览三个平台的模拟任务，无需登录或开通订阅。
+完整解压到固定位置，退出旧版，双击 `Glance.exe`。此版 Windows 程序未签名，已修复 Windows 11 上胶囊外露出灰色方角的问题。macOS 本次仅提供源码。运行 `.\Glance.exe --demo-platforms --lang zh` 即可预览五个平台的模拟任务，无需登录或开通订阅。
 
 <p align="center">
-  <img src="docs/media/platforms-zh.png" width="630" alt="三平台模拟任务，Codex 已到 76%，Antigravity 进行中，Grok 等待确认">
+  <img src="docs/media/platforms-zh.png" width="630" alt="多平台模拟任务，Codex 已到 76%，Antigravity 进行中，Grok 等待确认">
 </p>
 
 | 客户端 | 接入方式 | 点任务时 |
@@ -40,8 +40,10 @@
 | Google Antigravity | 按项目安装 `antigravity` 钩子 | 展开本地任务列表 |
 | Grok Build 终端 | 按项目安装 `grok` 钩子 | 展开本地任务列表 |
 | Grok Build 桌面端（Agents Window） | 按项目安装 `grok-desktop` 钩子 | 展开本地任务列表 |
+| 通义千问 Qwen Code | 按项目安装 `qwen` 钩子 | 展开本地任务列表 |
+| Kimi Code CLI | 用 `--hooks-config kimi` 预览，手动追加到个人 TOML 配置 | 展开本地任务列表 |
 
-Antigravity 和 Grok Build 属于**实验性支持**，已用模拟事件验证，尚未用真实账号联调。浮窗显示运行状态，展开后可查看已记录的操作次数。只有能确认进度时才显示百分比。
+所有新增钩子均为**实验性支持**。独立模拟客户端会启动实际钩子并检查浮窗显示，尚未使用真实账号联调。浮窗显示运行状态，展开后可查看已记录的操作次数。只有能确认进度时才显示百分比。
 
 ### 在项目中启用钩子
 
@@ -52,7 +54,7 @@ Antigravity 和 Grok Build 属于**实验性支持**，已用模拟事件验证�
 .\Glance.exe --install-hooks antigravity 'D:\Projects\MyApp' | Out-Host
 ```
 
-使用 Grok Build 时，把 `antigravity` 换成表中的对应标识。卸载时把 `--install-hooks` 换成 `--remove-hooks`，保留客户端标识和项目路径。Mac 上可用 `/Applications/Glance.app/Contents/MacOS/Glance` 和本机项目路径。
+使用 Grok Build 或 Qwen Code 时，把 `antigravity` 换成表中的对应标识。卸载时把 `--install-hooks` 换成 `--remove-hooks`，保留客户端标识和项目路径。Mac 上可用 `/Applications/Glance.app/Contents/MacOS/Glance` 和本机项目路径。
 
 钩子会在项目中执行本地命令。只在可信项目中启用，核对客户端提示中的命令和程序路径。配置包含本机路径，提交项目代码前请检查变更。启动余光，按客户端要求重新加载钩子，再开始新任务。[查看使用说明](docs/使用说明.md)
 
@@ -97,11 +99,11 @@ Antigravity 和 Grok Build 属于**实验性支持**，已用模拟事件验证�
 
 三列依次是临时编号、百分比和状态。返回值省去标题、路径和会话 ID。注册工具和显式查询可能计入 token，普通显示无需 AI 轮询。[配置与状态对照](docs/使用说明.md)
 
-官方版本禁止 Claude Code 接入，按发起调用的客户端判断。国产模型客户端的接入接口仅供后续开发，0.4.0 尚未启用这些来源。
+官方版本禁止 Claude Code 接入，按发起调用的客户端判断。Qwen Code 和 Kimi Code CLI 是首批国产客户端。网页聊天、模型 API 和没有本地事件的纯云端任务均不在接入范围内。
 
 ## 旧版下载 · 0.3.2
 
-以下发布包仅支持 Codex，不含 0.4.0 的多平台支持、接入限制和 Windows 圆角修复。
+以下发布包仅支持 Codex，不含 0.4.1 的多平台支持、接入限制和 Windows 圆角修复。
 
 | 系统 | 0.3.2 预览版 | 打开方式 |
 | --- | --- | --- |
@@ -112,7 +114,7 @@ Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发�
 
 ## 开发与许可
 
-[构建和测试](docs/Development.md) · [本版验证记录](docs/TEST-REPORT.md) · [英文简介](README.en.md)
+[Windows 和 macOS 自动测试](https://github.com/l13260775549-netizen/Glance/actions/workflows/verify.yml) · [构建和测试](docs/Development.md) · [本版验证记录](docs/TEST-REPORT.md) · [英文简介](README.en.md)
 
 欢迎通过 [Issues](https://github.com/l13260775549-netizen/Glance/issues) 报告问题。请写明系统、余光版本、操作步骤与预期结果。请遮住任务名、路径和账号信息，无需提供聊天记录或本机数据库。
 

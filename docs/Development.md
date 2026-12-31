@@ -21,9 +21,9 @@
 
 ## 扩展本地客户端
 
-0.4.0 的三个钩子入口分别对应 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks) 和 [Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。
+0.4.1 支持五个钩子入口，包括 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks)、[Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。Kimi 只预览用户级 TOML。Grok 桌面版兼容 [Cursor 宿主进程](https://docs.grok.com/build/agents-window/enterprise/endpoint-security)，同时要求对应的环境变量。
 
-预留的国产客户端接口在 [src/hooks/mod.rs](../src/hooks/mod.rs)。接入千问、Kimi 等客户端时，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
+新客户端共用的接口在 [src/hooks/mod.rs](../src/hooks/mod.rs)。继续接入其他客户端前，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
 
 1. 在 `Client` 和 `Client::ALL` 中注册标识、显示名，并在 `origin.rs` 限定允许的原生宿主。未知来源和 Claude Code 不得写入事件。当前按调用进程、环境及事件格式检查，无法防御有权限改动本机程序的用户。
 2. 按 `Adapter` 的 `decode` 和 `reply` 在 `native.rs` 解码并返回客户端协议所需的最小响应。只提取会话、轮次、操作标识及 `Phase`。回复不能审批工具、追加提示词或发起模型调用。没有确切成功信号时不可填报 100%。
@@ -85,13 +85,14 @@ app="$CARGO_TARGET_DIR/release/glance"
 "$app" --native-bench 45
 python3 scripts/check-languages.py "$app"
 python3 scripts/check-hooks.py "$app"
+python3 scripts/check-integration.py "$app"
 python3 scripts/check-live.py "$app"
 python3 scripts/check-load.py "$app"
 python3 scripts/check-stdio.py "$app"
 python3 scripts/check-pacing.py "$app"
 ```
 
-- `--render work/screens` 使用模拟任务导出两组界面。目录中是浅色，`dark/` 中是深色，每组 20 种状态。可用 `--demo-platforms --lang zh` 查看三平台同屏演示。
+- `--render work/screens` 使用模拟任务导出两组界面。目录中是浅色，`dark/` 中是深色，每组 20 种状态。可用 `--demo-platforms --lang zh` 查看五平台同屏演示。
 - `--render`、`--demo` 和 `--smoke` 可附加 `--lang zh`、`--lang en`、`--lang ja` 或 `--lang de`。例如 `--demo 3 --lang ja` 打开日文三任务示例。测试与日常偏好分开保存。
 - `scripts/check-languages.py` 在临时目录检查四种语言和两套配色的 160 个界面。Mac 还会核对 6 种进程内语言偏好，不修改系统设置。添加 `--native` 会依次打开四个模拟浮窗，检查菜单或窗口标题、焦点和界面。测试 EXE 时可用 `ISLAND_WINE` 指定 Wine。
 - `--demo 6` 打开独立的模拟窗口，不跳转真实会话、不更改登录项。右键选退出。`--smoke` 循环验证 12 个界面状态后自动退出。`--native-bench` 只写临时模拟库，测量数据库提交到原生窗口首次提交含变化数字的画面的耗时。
@@ -109,6 +110,16 @@ node scripts/check-mcp.cjs "$app"
 npm install --prefix work/test-tools js-tiktoken@1.0.21
 NODE_PATH="$PWD/work/test-tools/node_modules" node scripts/token-check.cjs
 ```
+
+## 多客户端联测
+
+需要 Python 3.11 或以上版本、Rust 编译器及图形桌面。Windows 还需 Git for Windows 的 Bash 或 sh。所有任务都是合成数据，无需模型账号或 API 密钥。
+
+1. 在临时项目中安装四种项目钩子，并把 Kimi 的预览保存到临时配置。测试按项目配置编译隔离的模拟宿主，调用与实际使用相同的命令。
+2. `--measure` 仅在显式设置 `GLANCE_TEST_PROFILE` 时共享测试目录。该目录必须为空，与 `ISLAND_CONFIG_DIR` 一致，且另行指定 `CODEX_HOME`。测试不修改父进程或事件鉴别规则。每次更新后，在浮窗提交画面时写入不含原始标识或文本的 `hook-state.json`。测试通过该文件核对平台、编号、状态、操作数和可显示的百分比。
+3. 对比拒绝来源、同会话跨平台并发、迟到的开始和停止事件、重复操作、等待及恢复、取消和完成。检查任务消失后再关闭测试浮窗，卸载临时配置。另有 Rust 断开和恢复测试、SQLite 联测和负载测试。
+
+[GitHub Actions](../.github/workflows/verify.yml) 在推送 main、针对 main 的拉取请求或手动触发时并行运行 Windows 和 macOS 验证。仅在公开仓库使用标准运行器，不上传构建缓存或测试文件。测试结果可在 [运行记录](https://github.com/l13260775549-netizen/Glance/actions/workflows/verify.yml) 查看。云端作业使用模拟进程，未向任何模型供应商提交任务。
 
 ## 第三方资源
 

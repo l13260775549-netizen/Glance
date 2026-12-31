@@ -5,7 +5,7 @@
 <p align="center"><strong>Keep an eye on your coding agents while you work.</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/Guide-en.md">User guide</a> · <a href="docs/Guide-ja.md">日本語</a> · <a href="docs/Guide-de.md">Deutsch</a></p>
 
-Glance is a small Rust desktop overlay for macOS and Windows. The **0.4.0 preview** brings Codex, Google Antigravity and Grok Build tasks together in one capsule. See which tasks are running, waiting for you or finished.
+Glance is a small Rust desktop overlay for macOS and Windows. The **0.4.1 preview** brings Codex, Google Antigravity, Grok Build, Qwen Code and Kimi Code CLI tasks together in one capsule. See which tasks are running, waiting for you or finished.
 
 Glance refreshes locally without calling a model, using an API key or spending extra model tokens. Your coding clients' own subscriptions and usage charges still apply.
 
@@ -13,9 +13,9 @@ Glance refreshes locally without calling a model, using an API key or spending e
 
 This 12-second walkthrough uses the app's renderer, simulated Codex tasks and compressed timing. Only confirmed success of the main turn produces **100%**.
 
-## Try 0.4.0
+## Try 0.4.1
 
-[Download the Windows x64 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.0/Glance-Windows-x64.zip) · [Notes and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.0) · [Build from source](docs/Development.md)
+[Download the Windows x64 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.1/Glance-Windows-x64.zip) · [Notes and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.1) · [Build from source](docs/Development.md)
 
 Extract the whole ZIP to a permanent folder, exit any previous version and open `Glance.exe`. This unsigned Windows build fixes gray corners on Windows 11. The macOS version is available as source only for this preview. Run `.\Glance.exe --demo-platforms --lang en` to see sample tasks without accounts or subscriptions.
 
@@ -29,12 +29,14 @@ Extract the whole ZIP to a permanent folder, exit any previous version and open 
 | Google Antigravity | Install the `antigravity` project hooks | Opens the local task list |
 | Grok Build terminal | Install the `grok` project hooks | Opens the local task list |
 | Grok Build Agents Window | Install the `grok-desktop` project hooks | Opens the local task list |
+| Qwen Code | Install the `qwen` project hooks | Opens the local task list |
+| Kimi Code CLI | Preview with `--hooks-config kimi` and append the reviewed rules to your personal TOML file | Opens the local task list |
 
-Antigravity and Grok Build support is **experimental**. We tested simulated events and have yet to test with live accounts. The overlay shows the current state and, when available, a count of completed actions in the list. It omits percentages when the client supplies no reliable measure of progress.
+Hook support is **experimental**. Independent simulated clients launch the real hooks and we check the overlay. Live accounts have yet to be tested. The overlay shows the current state and, when available, a count of completed actions in the list. It omits percentages when the client supplies no reliable measure of progress.
 
 ### Enable hooks for a project
 
-Preview the configuration before installing it. Replace the example workspace with your project folder. For Grok Build, replace `antigravity` with the matching identifier from the table.
+Preview the configuration before installing it. Replace the example workspace with your project folder. For Grok Build or Qwen Code, replace `antigravity` with the matching identifier from the table.
 
 On Windows, open PowerShell in the folder containing `Glance.exe`.
 
@@ -86,7 +88,7 @@ Regular updates do not require MCP. Glance opens no network port and uploads no 
 
 Each row contains a temporary label, percentage and state. Replies omit conversation IDs, paths, messages and titles. Tool registration and explicit calls may consume tokens. [Setup and status codes](docs/Guide-en.md)
 
-Official builds reject Claude Code as a client, regardless of which model it uses. The extension point for Chinese model clients is reserved for future development. Those integrations are disabled in 0.4.0.
+Official builds reject Claude Code as a client, regardless of which model it uses. Qwen Code and Kimi Code CLI are the first Chinese clients supported. Web chats, model APIs and cloud tasks without local events are outside the scope of Glance.
 
 ## Older downloads · 0.3.2
 

@@ -139,6 +139,11 @@ with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
                      tasks=6,burst_commits=30,burst_events=300,burst_percent=first,steps=fractions+[100],attach_ms=times,states=["run","wait","done","stop","failed"],
                      checks=["one instance","non-Codex MCP denied","Claude Code denied","privacy","stable labels","cleanup"],
                      profile=stats)))
+    except RuntimeError:
+        # Only print the anonymous rows from this test's isolated profile.
+        print("snapshot on timeout:", read(snapshot) if 'snapshot' in locals() else None,
+              "process:", p.poll(), file=sys.stderr)
+        raise
     finally:
         if p.poll() is None:
             p.terminate();p.wait(timeout=4)

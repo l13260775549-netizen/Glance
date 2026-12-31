@@ -12,7 +12,8 @@ out.mkdir(exist_ok=True)
 archive=out/f"Glance-source-{version}.zip"
 files=[project/f for f in ['Cargo.toml','Cargo.lock','build.rs','README.md','README.en.md','LICENSE','.gitignore']]
 for pattern in ['src/**/*.rs','examples/*.rs','docs/*.md','docs/media/*.png','docs/media/*.gif','scripts/*.swift','scripts/*.py','scripts/*.cjs','scripts/*.ps1',
-                'scripts/*.sh','scripts/zig/x86_64-w64-mingw32-*','assets/*.icns','assets/*.ico','assets/*.png','assets/*.ttf',
+                'scripts/*.sh','scripts/fixtures/*','scripts/zig/x86_64-w64-mingw32-*','.github/workflows/*.yml',
+                'assets/*.icns','assets/*.ico','assets/*.png','assets/*.ttf',
                 'assets/*.manifest','assets/*.plist','assets/*.lproj/InfoPlist.strings',
                 'assets/*.txt','assets/licenses/*.txt']:
     files.extend(project.glob(pattern))

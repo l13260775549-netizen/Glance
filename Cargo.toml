@@ -1,14 +1,14 @@
 [package]
 name = "glance"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 rust-version = "1.91"
-description = "Glance, a local desktop activity indicator for Codex, Antigravity and Grok Build"
+description = "Glance, a local desktop activity indicator for Codex, Antigravity, Grok Build, Qwen Code and Kimi Code CLI"
 license = "MIT"
 publish = false
 include = [
   "/src/**/*.rs", "/examples/*.rs", "/LICENSE", "/README.en.md", "/assets/**", "/build.rs", "/README.md", "/docs/*.md",
-  "/scripts/*.py", "/scripts/*.cjs", "/scripts/*.ps1", "/scripts/*.sh", "/scripts/zig/*",
+  "/scripts/*.py", "/scripts/*.cjs", "/scripts/*.ps1", "/scripts/*.sh", "/scripts/zig/*", "/scripts/fixtures/*",
 ]
 
 [dependencies]

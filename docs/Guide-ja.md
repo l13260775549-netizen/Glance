@@ -1,10 +1,10 @@
-# Glance 0.4.0 日本語ガイド
+# Glance 0.4.1 日本語ガイド
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
 Glance を開き、いつもどおり Codex を使ってください。Glance は端末内の Codex の記録を読み取り専用で参照します。進捗表示とフックには API キーが不要で、AI モデルを追加で呼び出すこともありません。各クライアントの通常の利用制限と料金は引き続き適用されます。Claude Code からの接続は受け付けません。
 
-## Antigravity や Grok Build をプロジェクトごとに接続する
+## Antigravity、Grok Build、Qwen Code をプロジェクトごとに接続する
 
 表からクライアントを選び、以下の例の `client` とプロジェクトのルートフォルダーを変更してください。`--hooks-config` で設定内容を確認し、`--install-hooks` で対象プロジェクトにだけフックを追加します。Glance を起動したままプロジェクトを開き直し、新しいタスクを始めてください。
 
@@ -13,6 +13,7 @@ Glance を開き、いつもどおり Codex を使ってください。Glance �
 | Antigravity App・IDE・CLI | `antigravity` | `.agents/hooks.json` |
 | Grok Build Terminal UI | `grok` | `.grok/hooks/glance.json` |
 | Grok Build Agents Window | `grok-desktop` | `.cursor/hooks.json` |
+| Qwen Code | `qwen` | `.qwen/settings.json` |
 
 **Windows · PowerShell**　`Glance.exe` のあるフォルダーで実行します。
 
@@ -40,6 +41,12 @@ project="$HOME/Work/My Project"
 - 既存のフックのコマンドを確認し、信頼できるプロジェクトでのみ有効にしてください。Antigravity ではワークスペースの信頼設定が必要な場合があります。Grok Terminal UI では `/hooks-trust` でプロジェクトを信頼する必要があります。Grok 用のコマンドは Windows では既定の PowerShell、macOS では `sh` を想定しています。`GROK_SHELL` を変更した場合は引用符の調整が必要なことがあります。
 - 生成した設定には Glance の絶対パスが含まれます。ほかの環境でコマンドが実行されないよう、リポジトリにはコミットしないでください。Glance を移動する前にフックを解除し、移動後に再登録します。
 - フック連携は試験機能です。表示できる情報はクライアントのイベントに依存します。Glance はイベントのメタデータを使い、プロンプト本文やツールの出力を保存しません。ツールの実行を承認したり、メッセージを送信したりすることもありません。
+
+Qwen Code ではプロジェクトのフックを確認して承認してください。Stop の後に処理が続く場合があるため、成功と断定しません。Grok Build のターミナルでは `grok` コマンドを使用してください。
+
+### Kimi Code CLI
+
+Windows では `.\Glance.exe --hooks-config kimi | Out-Host`、macOS では Glance に `--hooks-config kimi` を付けて実行します。パスを確認し、表示された `[[hooks]]` を `~/.kimi-code/config.toml` に一度だけ追記して Kimi Code CLI を再起動します。Windows では Git Bash が必要です。全プロジェクトに適用される設定です。Glance が自動で書き換えることはありません。解除するには `--hook kimi` の規則だけを削除します。フックの動作確認には模擬クライアントを使っています。
 
 ## 日本語に切り替える
 
@@ -91,7 +98,7 @@ Antigravity と Grok の実行中は、状態と取得できた操作件数を�
 
 ## MCP を使う場合
 
-MCP は任意の機能で、Codex 専用です。Glance に `--mcp-config` を付けて実行し、出力された設定を `~/.codex/config.toml` または `%USERPROFILE%\.codex\config.toml` に追加します。同じセクションがあれば更新します。`CODEX_HOME` を指定している場合はそのフォルダーを使います。0.4.0 ではメニューバーやトレイの設定コピー項目を廃止しました。`--mcp` は Codex が Glance を直接起動した場合にのみ利用できます。Antigravity や Grok のタスクは MCP の結果に含まれません。
+MCP は任意の機能で、Codex 専用です。Glance に `--mcp-config` を付けて実行し、出力された設定を `~/.codex/config.toml` または `%USERPROFILE%\.codex\config.toml` に追加します。同じセクションがあれば更新します。`CODEX_HOME` を指定している場合はそのフォルダーを使います。0.4.1 ではメニューバーやトレイの設定コピー項目を廃止しました。`--mcp` は Codex が Glance を直接起動した場合にのみ利用できます。Antigravity や Grok のタスクは MCP の結果に含まれません。
 
 読み取り専用ツール `progress` に `{}` を渡すと Codex のタスク全件、`{"id":"B"}` を渡すと B だけを取得します。応答例は `[["A",76,"run"],["B",42,"stuck"]]` です。一時的な記号、進捗率、状態コードだけを返します。コードはどの言語でも共通です。タイトル、パス、チャット ID、本文は含まれません。ツールの登録や明示的な呼び出しではトークンを消費する場合があります。ウィンドウの自動更新では呼び出しません。ネットワークポートも開きません。
 

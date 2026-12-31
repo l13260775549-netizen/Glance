@@ -57,8 +57,20 @@ fn client_host(client: Client, names: &[String]) -> bool {
         }
         Client::Grok => matches!(
             host.as_str(),
-            "grok" | "grok-build" | "grok-cli" | "grok-tui" | "grok-agent" | "grok_build"
+            "grok"
+                | "grok-build"
+                | "grok-cli"
+                | "grok-tui"
+                | "grok-agent"
+                | "grok_build"
+                | "grok-macos-aarch64"
+                | "grok-macos-x86_64"
+                | "xai-grok-pager"
         ),
+        Client::Kimi => matches!(host.as_str(), "kimi" | "kimi-code" | "kimi-code-cli"),
+        Client::Qwen => {
+            names.first() == Some(host) && matches!(host.as_str(), "qwen" | "qwen-code" | "node")
+        }
         Client::GrokDesktop => {
             matches!(
                 host.as_str(),
@@ -70,8 +82,26 @@ fn client_host(client: Client, names: &[String]) -> bool {
                     | "grok-build-agents"
             ) || host.starts_with("grok build helper")
                 || host.starts_with("grok helper")
+                || cursor_host(host)
         }
     }
+}
+fn cursor_host(name: &str) -> bool {
+    matches!(name, "cursor" | "cursor helper") || name.starts_with("cursor helper (")
+}
+
+// Qwen's command executor exports all three compatibility aliases. Node
+// alone (including scripts inherited from IDE terminals) is never sufficient.
+fn qwen_project(
+    project: Option<std::ffi::OsString>,
+    gemini: Option<std::ffi::OsString>,
+    legacy: Option<std::ffi::OsString>,
+) -> bool {
+    project
+        .as_deref()
+        .is_some_and(|p| std::path::Path::new(p).is_absolute())
+        && project == gemini
+        && project == legacy
 }
 fn executable(s: &str) -> String {
     let name = s
@@ -83,7 +113,11 @@ fn executable(s: &str) -> String {
 }
 
 pub(super) fn allows(client: Client, event: &super::Event) -> bool {
-    if claude_env() || !client_host(client, &parents()) {
+    let names = parents();
+    if claude_env() || !client_host(client, &names) {
+        return false;
+    }
+    if client != Client::Grok && env::var_os("GROK_HOOK_EVENT").is_some() {
         return false;
     }
     match client {
@@ -91,7 +125,17 @@ pub(super) fn allows(client: Client, event: &super::Event) -> bool {
             env::var("GROK_SESSION_ID").is_ok_and(|v| v == event.session)
                 && env::var_os("GROK_HOOK_EVENT").is_some()
         }
-        Client::GrokDesktop | Client::Antigravity => env::var_os("GROK_HOOK_EVENT").is_none(),
+        Client::Qwen => qwen_project(
+            env::var_os("QWEN_PROJECT_DIR"),
+            env::var_os("GEMINI_PROJECT_DIR"),
+            env::var_os("CLAUDE_PROJECT_DIR"),
+        ),
+        Client::GrokDesktop if names.iter().take(5).any(|n| cursor_host(n)) => {
+            ["CURSOR_VERSION", "CURSOR_PROJECT_DIR"]
+                .iter()
+                .all(|k| env::var_os(k).is_some_and(|v| !v.is_empty()))
+        }
+        Client::GrokDesktop | Client::Antigravity | Client::Kimi => true,
     }
 }
 pub(crate) fn codex_mcp() -> bool {
@@ -185,6 +229,23 @@ mod tests {
             &cmd(&["cmd.exe", "Antigravity IDE.exe"])
         ));
         assert!(client_host(Client::Grok, &cmd(&["/bin/sh", "grok"])));
+        assert!(client_host(
+            Client::Grok,
+            &cmd(&["bash", "/home/me/.grok/downloads/grok-macos-aarch64"])
+        ));
+        assert!(client_host(
+            Client::GrokDesktop,
+            &cmd(&["powershell", "Cursor.exe"])
+        ));
+        assert!(client_host(Client::Kimi, &cmd(&["bash", "kimi.exe"])));
+        assert!(!client_host(Client::Kimi, &cmd(&["bash", "node"])));
+        assert!(client_host(Client::Qwen, &cmd(&["qwen.exe"])));
+        assert!(!client_host(Client::Qwen, &cmd(&["sh", "node"])));
+        assert!(!client_host(Client::Qwen, &cmd(&["node", "claude-code"])));
+        let p = Some(std::env::current_dir().unwrap().into_os_string());
+        assert!(!qwen_project(p.clone(), p.clone(), None));
+        assert!(qwen_project(p.clone(), p.clone(), p));
+        assert!(!qwen_project(None, None, None));
         assert!(client_host(
             Client::GrokDesktop,
             &cmd(&["PowerShell.exe", "Grok Build.exe"])

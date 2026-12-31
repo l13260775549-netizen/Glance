@@ -6,7 +6,7 @@ use crate::model::{now, Ms, Status, Task, HOLD};
 use fs2::FileExt;
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{hash_map::DefaultHasher, HashSet},
+    collections::{hash_map::DefaultHasher, HashSet, VecDeque},
     fs::{self, File, OpenOptions},
     hash::{Hash, Hasher},
     io::{self, Read, Seek, Write},
@@ -88,6 +88,8 @@ struct Session {
     task: Task,
     last: Ms,
     tools: HashSet<u64>,
+    // A retried start can arrive after the next generation's first event.
+    previous_turns: VecDeque<u64>,
 }
 impl Session {
     fn new(n: &Notice, index: u64) -> Self {
@@ -116,10 +118,13 @@ impl Session {
             task,
             last: n.at,
             tools: HashSet::new(),
+            previous_turns: VecDeque::new(),
         }
     }
     fn update(&mut self, n: &Notice) {
-        if self.task.status.ended() {
+        if self.task.status.ended()
+            || (n.phase == Phase::ToolEnd && n.tool.is_some_and(|id| self.tools.contains(&id)))
+        {
             return;
         }
         self.last = self.last.max(n.at);
@@ -171,6 +176,7 @@ impl Activity {
             .sessions
             .iter()
             .rposition(|s| s.client == n.source && s.session == n.session);
+        let mut previous_turns = VecDeque::new();
         if let Some(i) = found {
             let s = &self.sessions[i];
             let different = s.turn.is_some() && n.turn.is_some() && s.turn != n.turn;
@@ -180,7 +186,9 @@ impl Activity {
             if different {
                 // A late stop/tool result from the previous generation cannot
                 // terminate or advance the new one.
-                if n.phase != Phase::Start {
+                if n.phase != Phase::Start
+                    || n.turn.is_some_and(|id| s.previous_turns.contains(&id))
+                {
                     return;
                 }
             } else if !s.task.status.ended() {
@@ -189,13 +197,21 @@ impl Activity {
             } else if n.turn.is_some() || !matches!(n.phase, Phase::Start | Phase::Activity) {
                 return;
             }
-            self.sessions.remove(i);
+            let previous = self.sessions.remove(i);
+            previous_turns = previous.previous_turns;
+            if let Some(id) = previous.turn {
+                if previous_turns.len() >= 32 {
+                    previous_turns.pop_front();
+                }
+                previous_turns.push_back(id);
+            }
         }
         if ended || self.sessions.len() >= MAX_SESSIONS {
             return;
         }
         self.next += 1;
         let mut s = Session::new(&n, self.next);
+        s.previous_turns = previous_turns;
         s.update(&n);
         self.sessions.push(s);
     }
@@ -312,6 +328,25 @@ mod tests {
             tool_id: Some("private-tool".into()),
             phase,
         }
+    }
+    #[test]
+    fn delayed_start_and_duplicate_tool_do_not_replace_waiting_turn() {
+        let mut state = Activity::default();
+        let mut feed = |phase, turn, at| {
+            state.accept(Notice::new(Client::GrokDesktop, event(phase, turn), at));
+            state.collect(at)
+        };
+        feed(Phase::Start, "first", 1);
+        feed(Phase::Start, "second", 2);
+        feed(Phase::Start, "current", 3);
+        feed(Phase::ToolEnd, "current", 4);
+        let waiting = feed(Phase::Waiting, "current", 5);
+        assert_eq!(waiting[0].status, Status::Wait);
+        assert_eq!(waiting[0].work, 1);
+        assert_eq!(feed(Phase::Start, "first", 6), waiting);
+        assert_eq!(feed(Phase::Start, "second", 7), waiting);
+        assert_eq!(feed(Phase::ToolEnd, "current", 8), waiting);
+        assert_eq!(feed(Phase::Success, "current", 9)[0].status, Status::Done);
     }
     #[test]
     fn duplicate_tools_late_stops_and_idle_expiry() {

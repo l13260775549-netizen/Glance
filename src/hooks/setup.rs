@@ -13,7 +13,7 @@ fn invalid(msg: &str) -> io::Error {
     io::Error::new(ErrorKind::InvalidInput, msg)
 }
 
-fn command(client: Client, exe: &Path) -> io::Result<String> {
+fn printable(exe: &Path) -> io::Result<&str> {
     let path = exe
         .to_str()
         .filter(|s| exe.is_absolute() && !s.chars().any(char::is_control))
@@ -22,6 +22,11 @@ fn command(client: Client, exe: &Path) -> io::Result<String> {
     if path.contains('$') {
         return Err(invalid("Move Glance to a path without variable references"));
     }
+    Ok(path)
+}
+
+fn command(client: Client, exe: &Path) -> io::Result<String> {
+    let path = printable(exe)?;
     let invocation = if !cfg!(windows) {
         format!("'{}'", path.replace('\'', "'\\''"))
     } else if client == Client::Antigravity {
@@ -41,7 +46,49 @@ fn command(client: Client, exe: &Path) -> io::Result<String> {
     Ok(format!("{invocation} --hook {}", client.slug()))
 }
 
+// Kimi Code only supports user-level TOML. Print an opt-in snippet instead
+// of writing a global file, which may contain provider credentials.
+pub(super) fn kimi_toml(exe: &Path) -> io::Result<String> {
+    // Kimi uses Git Bash on Windows. TOML and JSON share these escapes.
+    let path = printable(exe)?;
+    let path = if cfg!(windows) {
+        path.replace('\\', "/")
+    } else {
+        path.to_owned()
+    };
+    let cmd = serde_json::to_string(&format!("'{}' --hook kimi", path.replace('\'', "'\\''")))?;
+    let mut out = String::new();
+    for event in [
+        "TurnStarted",
+        "PreToolUse",
+        "PostToolUse",
+        "PostToolUseFailure",
+        "PermissionRequest",
+        "PermissionResult",
+        "Stop",
+        "SessionEnd",
+    ] {
+        out.push_str(&format!(
+            "[[hooks]]\nevent = \"{event}\"\ncommand = {cmd}\ntimeout = 3\n\n"
+        ));
+    }
+    Ok(out)
+}
+
 pub(super) fn snippet(client: Client, exe: &Path) -> io::Result<Value> {
+    if client == Client::Kimi {
+        return Err(invalid("Kimi uses user-level TOML only. Review --hooks-config kimi and manage ~/.kimi-code/config.toml manually."));
+    }
+    if client == Client::Qwen {
+        // Qwen exec mode passes a separate argument list without a shell.
+        let path = printable(exe)?;
+        let group = json!({"hooks":[{"name":NAME,"type":"command","command":path,
+            "args":["--hook","qwen"],"timeout":3}]});
+        return Ok(json!({"hooks":{
+            "UserPromptSubmit":[group],"PreToolUse":[group],"PostToolUse":[group],
+            "PostToolUseFailure":[group],"Stop":[group],"StopFailure":[group],"SessionEnd":[group]
+        }}));
+    }
     let handler = json!({"type":"command","command":command(client, exe)?,"timeout":3});
     let group = json!({"hooks":[handler]});
     Ok(match client {
@@ -64,6 +111,7 @@ pub(super) fn snippet(client: Client, exe: &Path) -> io::Result<Value> {
             "beforeSubmitPrompt":[handler], "postToolUse":[handler],
             "postToolUseFailure":[handler], "stop":[handler], "sessionEnd":[handler]
         }}),
+        Client::Kimi | Client::Qwen => unreachable!(),
     })
 }
 
@@ -91,9 +139,18 @@ fn merge(client: Client, config: &mut Value, ours: &Value, install: bool) -> io:
         },
         // Grok loads every *.json here. Never edit another file's hook list.
         Client::Grok => return Err(conflict()),
-        Client::GrokDesktop => {
-            if root.get("version").and_then(Value::as_u64) != Some(1) {
+        Client::Kimi => return Err(conflict()),
+        Client::GrokDesktop | Client::Qwen => {
+            if client == Client::GrokDesktop
+                && root.get("version").and_then(Value::as_u64) != Some(1)
+            {
                 return Err(invalid("Expected Agents Window hooks version 1"));
+            }
+            if client == Client::Qwen && !root.contains_key("hooks") {
+                if !install {
+                    return Ok(());
+                }
+                root.insert("hooks".into(), json!({}));
             }
             let hooks = root
                 .get_mut("hooks")
@@ -117,6 +174,13 @@ fn merge(client: Client, config: &mut Value, ours: &Value, install: bool) -> io:
                         }
                     }
                 } else if list.iter().any(|h| {
+                    if client == Client::Qwen {
+                        return h["hooks"].as_array().is_some_and(|handlers| {
+                            handlers.iter().any(|v| {
+                                v["name"] == NAME || v["args"] == json!(["--hook", "qwen"])
+                            })
+                        });
+                    }
                     h["command"]
                         .as_str()
                         .is_some_and(|c| c.ends_with(" --hook grok-desktop"))
@@ -125,6 +189,9 @@ fn merge(client: Client, config: &mut Value, ours: &Value, install: bool) -> io:
                 } else if install {
                     list.push(handler.clone());
                 }
+            }
+            if client == Client::Qwen && !install && hooks.is_empty() {
+                root.remove("hooks");
             }
         }
     }
@@ -173,6 +240,8 @@ pub(super) fn configure(
         Client::Antigravity => (&[".agents"], "hooks.json"),
         Client::Grok => (&[".grok", "hooks"], "glance.json"),
         Client::GrokDesktop => (&[".cursor"], "hooks.json"),
+        Client::Qwen => (&[".qwen"], "settings.json"),
+        Client::Kimi => return Err(invalid("Kimi only supports user-level TOML")),
     };
     for subdir in subdirs {
         dir.push(subdir);
@@ -236,6 +305,7 @@ mod tests {
             (Client::Antigravity, ".agents/hooks.json"),
             (Client::Grok, ".grok/hooks/glance.json"),
             (Client::GrokDesktop, ".cursor/hooks.json"),
+            (Client::Qwen, ".qwen/settings.json"),
         ] {
             let tmp = tempfile::tempdir().unwrap();
             let apply = |install| configure(client, &exe(), tmp.path(), install).unwrap();
@@ -247,7 +317,13 @@ mod tests {
             let snippet = snippet(client, &exe()).unwrap();
             assert_eq!(serde_json::from_slice::<Value>(&data).unwrap(), snippet);
             let json = snippet.to_string();
-            assert!(json.contains(&format!(" --hook {}", client.slug())));
+            if client == Client::Qwen {
+                let handler = &snippet["hooks"]["Stop"][0]["hooks"][0];
+                assert_eq!(handler["args"], json!(["--hook", "qwen"]));
+                assert_eq!(handler["command"], json!(exe()));
+            } else {
+                assert!(json.contains(&format!(" --hook {}", client.slug())));
+            }
             assert!(!json.contains("claude"));
             apply(true);
             assert_eq!(fs::read(&file).unwrap(), data);
@@ -259,6 +335,11 @@ mod tests {
     #[test]
     fn unrelated_handlers_survive_installation_and_removal() {
         for (client, original) in [
+            (Client::Qwen, json!({"other":"run-test"})),
+            (
+                Client::Qwen,
+                json!({"hooks":{"PostToolUse":[{"hooks":[{"command":"run-test"}]}]}}),
+            ),
             (
                 Client::Antigravity,
                 json!({"my-hook":{"Stop":[{"command":"run-test"}]}}),
@@ -293,6 +374,11 @@ mod tests {
             (Client::Grok, r#"{"hooks":{}}"#),
             (Client::GrokDesktop, r#"{"version":1,"hooks":{"stop":42}}"#),
             (Client::GrokDesktop, "{broken"),
+            (
+                Client::Qwen,
+                r#"{"hooks":{"Stop":[{"hooks":[{"name":"glance-progress","command":"different"}]}]}}"#,
+            ),
+            (Client::Qwen, r#"{"hooks":"malformed"}"#),
         ] {
             let tmp = tempfile::tempdir().unwrap();
             let apply = |install| configure(client, &exe(), tmp.path(), install);
@@ -302,6 +388,20 @@ mod tests {
             assert!(apply(false).is_err());
             assert_eq!(fs::read_to_string(file).unwrap(), original);
         }
+    }
+
+    #[test]
+    fn kimi_only_prints_toml() {
+        let t = kimi_toml(&exe()).unwrap();
+        assert_eq!(t.matches("[[hooks]]").count(), 8);
+        assert_eq!(t.matches("--hook kimi").count(), 8);
+        assert!(t.contains("event = \"TurnStarted\""));
+        assert!(t.contains("event = \"PermissionRequest\""));
+        let dir = tempfile::tempdir().unwrap();
+        for install in [true, false] {
+            assert!(configure(Client::Kimi, &exe(), dir.path(), install).is_err());
+        }
+        assert_eq!(dir.path().read_dir().unwrap().count(), 0);
     }
 
     #[test]

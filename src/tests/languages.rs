@@ -195,6 +195,19 @@ fn hook_tasks_show_local_status_and_never_offer_codex_links() {
         assert_eq!(view.tasks[1].provider(), Some("Antigravity"));
         assert_eq!(view.tasks[2].provider(), Some("Grok"));
         assert_eq!(view.tasks[2].status, Status::Wait);
+        assert_eq!(view.tasks[3].provider(), Some("Qwen"));
+        assert_eq!(view.tasks[4].provider(), Some("Kimi"));
+        view.page = Page::List;
+        let list = view.layout(area);
+        for (i, task) in view.tasks.iter().enumerate().skip(1) {
+            assert!(task.status_only());
+            assert!(list
+                .elements
+                .iter()
+                .any(|e| { matches!(e.kind, Kind::Row(j) if j == i) && e.action == Action::None }));
+        }
+        // Exercise the three-tile compact layout in both orientations.
+        view.tasks.truncate(3);
         for status in [
             Status::Run,
             Status::Wait,

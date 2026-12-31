@@ -19,13 +19,26 @@ struct Payload {
     transcript_path: Option<String>,
     #[serde(rename = "transcript_path")]
     snake_transcript: Option<String>,
-    #[serde(
-        alias = "subagent_id",
-        alias = "subagentType",
-        alias = "subagent_type",
-        alias = "agent_id"
-    )]
+    #[serde(alias = "subagent_id", alias = "subagentType", alias = "subagent_type")]
     subagent_id: Option<serde::de::IgnoredAny>,
+    #[serde(rename = "agent_id")]
+    agent: Option<String>,
+    #[serde(rename = "client_type")]
+    client_type: Option<String>,
+    #[serde(rename = "source_type")]
+    source_type: Option<String>,
+    cwd: Option<String>,
+    timestamp: Option<String>,
+    #[serde(rename = "permission_mode")]
+    permission: Option<String>,
+    #[serde(rename = "prompt_id")]
+    snake_prompt: Option<String>,
+    #[serde(rename = "turn_id")]
+    kimi_turn: Option<TurnId>,
+    #[serde(rename = "finish_reason")]
+    finish: Option<String>,
+    #[serde(rename = "tool_call_id")]
+    tool_call_id: Option<String>,
     // Antigravity
     conversation_id: Option<String>,
     root_conversation_id: Option<String>,
@@ -59,6 +72,13 @@ struct Tool {
     id: String,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum TurnId {
+    Text(String),
+    Number(u64),
+}
+
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 128
@@ -72,6 +92,11 @@ pub(super) fn parse(client: Client, input: &[u8]) -> Option<Event> {
     let p: Payload =
         serde_json::from_slice(input.strip_prefix(b"\xef\xbb\xbf").unwrap_or(input)).ok()?;
     if p.subagent_id.is_some()
+        || (p.agent.is_some() && client != Client::Kimi)
+        || [&p.client_type, &p.source_type]
+            .into_iter()
+            .flatten()
+            .any(|s| s.to_ascii_lowercase().contains("claude"))
         || p.client_identifier
             .as_deref()
             .is_some_and(|s| s.to_ascii_lowercase().contains("claude"))
@@ -92,11 +117,87 @@ pub(super) fn parse(client: Client, input: &[u8]) -> Option<Event> {
         Client::Antigravity => antigravity(p)?,
         Client::Grok => terminal(p)?,
         Client::GrokDesktop => desktop(p)?,
+        Client::Kimi => kimi(p)?,
+        Client::Qwen => qwen(p)?,
     };
     (valid_id(&event.session)
         && event.turn.as_deref().is_none_or(valid_id)
         && event.tool_id.as_deref().is_none_or(valid_id))
     .then_some(event)
+}
+
+// https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html
+// Main-agent turns and session-level shutdown use different payloads.
+fn kimi(p: Payload) -> Option<Event> {
+    if p.client_type.as_deref() != Some("kimi_code_cli")
+        || p.cwd?.is_empty()
+        || p.hook_event_name.is_some()
+        || p.session_id.is_some()
+    {
+        return None;
+    }
+    let name = p.snake_event.as_deref()?;
+    if (name == "SessionEnd" && p.agent.is_some())
+        || (name != "SessionEnd" && p.agent.as_deref() != Some("main"))
+    {
+        return None;
+    }
+    let turn = p.kimi_turn.map(|t| match t {
+        TurnId::Text(t) => t,
+        TurnId::Number(n) => n.to_string(),
+    });
+    let phase = match name {
+        "TurnStarted" if turn.is_some() => Phase::Start,
+        "PreToolUse" => Phase::ToolStart,
+        "PostToolUse" | "PostToolUseFailure" => Phase::ToolEnd,
+        "PermissionRequest" => Phase::Waiting,
+        "PermissionResult" => Phase::Activity,
+        "Stop" => match p.finish.as_deref() {
+            Some("stop" | "end_turn") if turn.is_some() => Phase::Success,
+            Some("error" | "length" | "max_tokens") => Phase::Failed,
+            Some("cancelled" | "canceled") => Phase::Cancelled,
+            _ => Phase::Stopped,
+        },
+        "SessionEnd" => Phase::Stopped,
+        _ => return None,
+    };
+    Some(Event {
+        session: p.snake_session?,
+        turn,
+        phase,
+        tool_id: p.tool_call_id,
+    })
+}
+
+// https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/
+// The native project environment is checked independently in origin.rs.
+// Stop is a continuation checkpoint, not evidence of successful completion.
+fn qwen(p: Payload) -> Option<Event> {
+    if p.client_type.is_some()
+        || p.hook_event_name.is_some()
+        || p.session_id.is_some()
+        || p.cwd?.is_empty()
+        || p.timestamp?.is_empty()
+        || p.permission?.is_empty()
+        || p.snake_transcript.is_none()
+        || p.snake_conversation.is_some()
+    {
+        return None;
+    }
+    let phase = match p.snake_event.as_deref()? {
+        "UserPromptSubmit" => Phase::Start,
+        "PreToolUse" => Phase::ToolStart,
+        "PostToolUse" | "PostToolUseFailure" => Phase::ToolEnd,
+        "StopFailure" => Phase::Failed,
+        "Stop" | "SessionEnd" => Phase::Stopped,
+        _ => return None,
+    };
+    Some(Event {
+        session: p.snake_session?,
+        turn: p.snake_prompt,
+        phase,
+        tool_id: p.snake_tool,
+    })
 }
 
 // https://antigravity.google/docs/hooks/ — invocationNum counts model calls,
@@ -243,6 +344,10 @@ fn desktop(p: Payload) -> Option<Event> {
 /// No tool approvals, changes to prompts or automatic continuations. Only
 /// acknowledge a user's own desktop submission and let Antigravity stop.
 pub(super) fn response(client: Client, input: &[u8]) -> &'static str {
+    if matches!(client, Client::Kimi | Client::Qwen) {
+        // Plain text on stdout could be injected into the model context.
+        return "";
+    }
     #[derive(Deserialize)]
     struct Header {
         #[serde(rename = "hookEventName")]
@@ -273,6 +378,64 @@ mod tests {
 
     fn event(client: Client, payload: &Value) -> Option<Event> {
         parse(client, &serde_json::to_vec(payload).unwrap())
+    }
+
+    #[test]
+    fn kimi_only_observes_the_main_native_cli_turn() {
+        let mut p = json!({"hook_event_name":"TurnStarted", "client_type":"kimi_code_cli",
+            "agent_id":"main","cwd":"/repo","session_id":"s1","turn_id":7,"prompt":"PRIVATE"});
+        let read = |p: &Value| event(Client::Kimi, p).unwrap();
+        assert_eq!(read(&p).phase, Phase::Start);
+        assert_eq!(read(&p).turn.as_deref(), Some("7"));
+        assert!(event(Client::Qwen, &p).is_none());
+        assert_eq!(response(Client::Kimi, b"{}"), "");
+        p["hook_event_name"] = json!("PermissionRequest");
+        assert_eq!(read(&p).phase, Phase::Waiting);
+        p["hook_event_name"] = json!("PostToolUse");
+        p["tool_call_id"] = json!("tool-1");
+        assert_eq!(read(&p).tool_id.as_deref(), Some("tool-1"));
+        p["hook_event_name"] = json!("Stop");
+        assert_eq!(read(&p).phase, Phase::Stopped);
+        p["finish_reason"] = json!("stop");
+        assert_eq!(read(&p).phase, Phase::Success);
+        for (k, v) in [
+            ("agent_id", "sub"),
+            ("client_type", "claude_code"),
+            ("session_id", "?"),
+            ("transcript_path", "/home/.claude/s"),
+        ] {
+            let mut bad = p.clone();
+            bad[k] = json!(v);
+            assert!(event(Client::Kimi, &bad).is_none());
+        }
+    }
+
+    #[test]
+    fn qwen_respects_stop_uncertainty_and_rejects_foreign_events() {
+        let mut p = json!({"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"/tmp",
+            "transcript_path":"/home/.qwen/log","permission_mode":"default","timestamp":"2026-12-31T01:00:00Z","prompt_id":"p1"});
+        let read = |p: &Value| event(Client::Qwen, p).unwrap();
+        assert_eq!(read(&p).phase, Phase::Start);
+        assert_eq!(read(&p).turn.as_deref(), Some("p1"));
+        assert!(event(Client::Kimi, &p).is_none());
+        assert_eq!(response(Client::Qwen, b"{}"), "");
+        p["hook_event_name"] = json!("PostToolUse");
+        p["tool_use_id"] = json!("tool-1");
+        assert_eq!(read(&p).tool_id.as_deref(), Some("tool-1"));
+        p["hook_event_name"] = json!("Stop");
+        assert_eq!(read(&p).phase, Phase::Stopped);
+        p["hook_event_name"] = json!("StopFailure");
+        assert_eq!(read(&p).phase, Phase::Failed);
+        for (k, v) in [
+            ("agent_id", "sub"),
+            ("source_type", "claude_code"),
+            ("timestamp", ""),
+            ("transcript_path", "/home/.claude/s"),
+        ] {
+            let mut bad = p.clone();
+            bad[k] = json!(v);
+            assert!(event(Client::Qwen, &bad).is_none());
+        }
     }
 
     #[test]
