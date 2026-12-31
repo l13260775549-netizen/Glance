@@ -38,6 +38,8 @@ project="$HOME/Work/My Project"
 
 To disconnect later, run `"$glance" --remove-hooks "$client" "$project"` with the same values.
 
+**Upgrading Grok hooks on Windows** — If Glance is still at the same path, run `--install-hooks` again for each enabled project with the same `grok` or `grok-desktop` identifier. Review and reload the commands. Starting with v0.4.3, PowerShell waits for the hook to finish so a slow launch cannot break the parent-process check.
+
 - Only enable hooks in projects you trust. Review existing hook commands first. Antigravity may require workspace trust. Grok Terminal UI requires project trust via `/hooks-trust`. The generated Grok commands use the default PowerShell on Windows and `sh` on macOS. A custom `GROK_SHELL` may require different quoting.
 - Keep the generated entries local. They contain the absolute path to Glance, and sharing them could cause commands to run on other machines. Remove hooks before moving Glance, then reinstall them from the new location.
 - Glance uses event metadata to track new activity. It does not retain prompt text or tool output, approve tool calls or submit messages. Hooks are experimental. Task details depend on the events the client supplies.

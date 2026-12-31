@@ -38,6 +38,8 @@ project="$HOME/Work/My Project"
 
 Zum Entfernen verwende `"$glance" --remove-hooks "$client" "$project"` mit denselben Werten.
 
+**Grok-Hooks unter Windows aktualisieren** — Liegt Glance noch am selben Ort, führe `--install-hooks` für jedes aktivierte Projekt erneut mit der bisherigen Kennung `grok` oder `grok-desktop` aus. Prüfe die Befehle und lade die Hooks neu. Ab v0.4.3 wartet PowerShell auf das Ende des Hooks, damit Glance den übergeordneten Prozess auch bei langsamem Start prüfen kann.
+
 - Aktiviere Hooks nur in vertrauenswürdigen Projekten und prüfe zuerst die bereits eingetragenen Befehle. Antigravity kann eine Bestätigung für den Arbeitsbereich verlangen. In Grok Terminal UI musst du das Projekt über `/hooks-trust` freigeben. Die Grok-Befehle setzen unter Windows die standardmäßige PowerShell und unter macOS `sh` voraus. Bei einer anderen `GROK_SHELL` musst du eventuell die Anführungszeichen anpassen.
 - Die Einträge enthalten den absoluten Pfad zu Glance. Übernimm sie nicht ins Repository, da die Befehle sonst auch auf anderen Rechnern laufen könnten. Entferne die Hooks vor dem Verschieben von Glance und richte sie am neuen Ort erneut ein.
 - Die Hooks sind experimentell. Die Anzeige hängt von den Ereignissen des jeweiligen Clients ab. Glance wertet nur deren Metadaten aus und speichert weder Eingabetexte noch Werkzeugausgaben. Es genehmigt keine Werkzeugaufrufe und sendet keine Nachrichten.

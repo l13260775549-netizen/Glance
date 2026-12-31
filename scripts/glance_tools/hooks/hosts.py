@@ -12,7 +12,7 @@ import tomllib
 
 from .. import SCRIPTS
 from ..runtime import snapshot
-from .protocol import CONFIG, EXE, HOSTS, KIMI, PRIVATE, QWEN, SESSION, hook_group, packet, verify_reply
+from .protocol import APP, CLI, CONFIG, EXE, HOSTS, KIMI, PRIVATE, QWEN, SESSION, hook_group, packet, verify_reply
 
 def invoke(args, env, cwd, data=b""):
     result = subprocess.run(args, env=env, cwd=cwd, input=data, capture_output=True, timeout=15)
@@ -54,7 +54,8 @@ def compile_hosts(commands, root, project, profile):
         # All observed events in a client must use the same installed handler.
         command, = set(events.values())
         if client != QWEN:
-            assert command.endswith(" --hook " + client)
+            wait = " | Write-Output" if os.name == "nt" and client in (CLI, APP) else ""
+            assert command.endswith(" --hook " + client + wait)
         build_env["TEST_" + client.upper().replace("-", "_")] = command
     if os.name == "nt":
         # Under Git Bash the first git.exe may be ucrt64/bin/git.exe,
@@ -135,6 +136,16 @@ class Session:
         verify_reply(client, event, out)
         with self.lock:
             self.deliveries[client, event] += 1
+
+    def finish(self, client, event, expected, work=None, **fields):
+        # A completion frame is temporary. Observe it while the host runs,
+        # even if the shell takes longer to exit than the overlay holds it.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            sent = pool.submit(self.send, client, event, **fields)
+            try:
+                self.expect(client, expected, work)
+            finally:
+                sent.result()
 
     def batch(self, *items):
         # Each delivery launches an independent executable and shell.

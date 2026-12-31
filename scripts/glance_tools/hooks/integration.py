@@ -36,7 +36,10 @@ def start_clients(session):
           (APP, "beforeSubmitPrompt", {}),
           (KIMI, "TurnStarted", {}),
           (QWEN, "UserPromptSubmit", {}))
-    live = wait("parallel clients", lambda rows: set(rows) == set(HOSTS))
+    # The barrier and the first real CLI turn share a client name. A frame
+    # containing all five clients can still show the earlier barrier.
+    live = wait("parallel clients", lambda rows: set(rows) == set(HOSTS)
+                and rows[CLI]["key"] != first[CLI]["key"])
     assert all(r["status"] == "run" and r["work"] == 0 for r in live.values())
     assert len({r["key"] for r in live.values()}) == len(HOSTS)
     assert first[CLI]["key"] != live[CLI]["key"]
@@ -82,25 +85,19 @@ def exercise_operations(session):
     # Tool errors and partial idle signals alone cannot finalize a task.
     send(CLI, "PostToolUseFailure", toolUseId="t2")
     expect(CLI, "run", 2)
-    send(AG, "Stop", terminationReason="NO_TOOL_CALL", fullyIdle=True)
-    expect(AG, "done", 9)
-    send(CLI, "Stop", reason="end_turn")
-    expect(CLI, "done", 2)
-    send(APP, "stop", status="completed")
-    expect(APP, "done", 2)
-    send(KIMI, "Stop", finish_reason="stop")
-    expect(KIMI, "done", 2)
-    send(QWEN, "Stop")
-    expect(QWEN, "stop", 2)
+    session.finish(AG, "Stop", "done", 9, terminationReason="NO_TOOL_CALL", fullyIdle=True)
+    session.finish(CLI, "Stop", "done", 2, reason="end_turn")
+    session.finish(APP, "stop", "done", 2, status="completed")
+    session.finish(KIMI, "Stop", "done", 2, finish_reason="stop")
+    session.finish(QWEN, "Stop", "stop", 2)
     send(QWEN, "UserPromptSubmit", turn="turn2")
     expect(QWEN, "run", 0)
-    send(QWEN, "StopFailure", turn="turn2")
-    expect(QWEN, "failed")
+    session.finish(QWEN, "StopFailure", "failed", turn="turn2")
     send(QWEN, "SessionEnd", turn="turn2")
     send(KIMI, "SessionEnd", agent_id=None, turn_id=None)
 
 def exercise_restarts(session, live):
-    send, batch, expect = session.send, session.batch, session.expect
+    batch, expect = session.batch, session.expect
     # Start a second turn with the same identifiers. Delayed completion of
     # the first must not leak into the next one. Wait for a *later* operation
     # to appear before asserting the absence of a spurious completion.
@@ -120,20 +117,14 @@ def exercise_restarts(session, live):
           (APP, "postToolUse", dict(turn="turn2", tool_use_id="t3")))
     for client in (CLI, APP):
         assert expect(client, "run", 1)["key"] != live[client]["key"]
-    send(AG, "Stop", terminationReason="ERROR", fullyIdle=True)
-    expect(AG, "failed")
-    send(CLI, "StopFailure", turn="turn2")
-    expect(CLI, "failed")
-    send(APP, "stop", turn="turn2", status="error")
-    expect(APP, "failed")
+    session.finish(AG, "Stop", "failed", terminationReason="ERROR", fullyIdle=True)
+    session.finish(CLI, "StopFailure", "failed", turn="turn2")
+    session.finish(APP, "stop", "failed", turn="turn2", status="error")
 
     restart("turn3")
-    send(AG, "Stop", terminationReason="USER_CANCELED", fullyIdle=True)
-    expect(AG, "stop")
-    send(CLI, "StopCancelled", turn="turn3")
-    expect(CLI, "stop")
-    send(APP, "stop", turn="turn3", status="aborted")
-    expect(APP, "stop")
+    session.finish(AG, "Stop", "stop", terminationReason="USER_CANCELED", fullyIdle=True)
+    session.finish(CLI, "StopCancelled", "stop", turn="turn3")
+    session.finish(APP, "stop", "stop", turn="turn3", status="aborted")
     batch((CLI, "SessionEnd", dict(turn="turn3")), (APP, "sessionEnd", dict(turn="turn3")))
     session.wait("completed tasks disappear", lambda rows: not rows and session.mailbox.stat().st_size == 0)
 

@@ -53,6 +53,8 @@ Hook support is **experimental**. Independent simulated clients launch the real 
 
 Preview the configuration before installing it. Replace the example workspace with your project folder. For Grok Build or Qwen Code, replace `antigravity` with the matching identifier from the table.
 
+**Upgrading Grok hooks on Windows** — If Glance is still at the same path, run `--install-hooks` again for each enabled project with the same `grok` or `grok-desktop` identifier. Review and reload the commands. Starting with v0.4.3, PowerShell waits for the hook to finish so a slow launch cannot break the parent-process check.
+
 On Windows, open PowerShell in the folder containing `Glance.exe`.
 
 ```powershell

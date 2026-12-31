@@ -67,18 +67,31 @@ pub(super) fn send(profile: &Path, source: Client, event: Event) -> io::Result<(
         return Ok(());
     }
     let mut file = OpenOptions::new().read(true).write(true).open(path)?;
-    for _ in 0..12 {
-        if FileExt::try_lock_exclusive(&file).is_ok() {
-            let mut line = serde_json::to_vec(&Notice::new(source, event, now()))?;
-            line.push(b'\n');
-            if file.seek(io::SeekFrom::End(0))? + line.len() as u64 <= MAX_BYTES {
-                file.write_all(&line)?;
-            }
+    // A Windows reader or another hook can be descheduled with the byte
+    // range locked. Wait only for contention, well inside the hook timeout.
+    // Never retry after writing, as the client may also retry a delivery.
+    let budget = Duration::from_millis(if cfg!(windows) { 500 } else { 24 });
+    let start = std::time::Instant::now();
+    let mut delay = Duration::from_millis(2);
+    while let Err(error) = FileExt::try_lock_exclusive(&file) {
+        if error.raw_os_error() != fs2::lock_contended_error().raw_os_error() {
+            return Err(error);
+        }
+        let remaining = budget.saturating_sub(start.elapsed());
+        if remaining.is_zero() {
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(2));
+        std::thread::sleep(delay.min(remaining));
+        if cfg!(windows) {
+            delay = (delay * 2).min(Duration::from_millis(16));
+        }
     }
-    Ok(())
+    let mut line = serde_json::to_vec(&Notice::new(source, event, now()))?;
+    line.push(b'\n');
+    if file.seek(io::SeekFrom::End(0))? + line.len() as u64 <= MAX_BYTES {
+        file.write_all(&line)?;
+    }
+    FileExt::unlock(&file)
 }
 
 struct Session {
@@ -377,6 +390,36 @@ mod tests {
         assert_eq!(feed(Phase::Start, "C", 4000)[0].status, Status::Run);
         assert_eq!(state.collect(184000)[0].status, Status::Stuck);
         assert!(state.collect(STALE + 4000).is_empty());
+    }
+    #[cfg(windows)]
+    #[test]
+    fn busy_windows_mailbox_keeps_the_next_distinct_tool_completion() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path();
+        let _instance = config::lock(path).unwrap();
+        let mut stream = Stream::open(path).unwrap();
+        let complete = |id: &str| {
+            let mut notice = event(Phase::ToolEnd, "turn1");
+            notice.tool_id = Some(id.into());
+            send(path, Client::GrokDesktop, notice).unwrap();
+        };
+        complete("t1");
+        assert_eq!(stream.tasks(now())[0].work, 1);
+        let reader = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path.join(MAILBOX))
+            .unwrap();
+        FileExt::lock_exclusive(&reader).unwrap();
+        let unlock = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(220));
+            FileExt::unlock(&reader).unwrap();
+        });
+        complete("t2");
+        unlock.join().unwrap();
+        assert_eq!(stream.tasks(now())[0].work, 2);
+        complete("t2");
+        assert_eq!(stream.tasks(now())[0].work, 2);
     }
     #[test]
     fn concurrent_mailbox_is_private_and_only_live_while_locked() {

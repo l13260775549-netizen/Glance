@@ -62,6 +62,8 @@
 
 ### 在项目中启用钩子
 
+**Windows 旧版 Grok 用户**　若余光仍在原路径，请在已启用的项目中用原标识 `grok` 或 `grok-desktop` 再执行一次 `--install-hooks`，核对新命令并重新加载钩子。v0.4.3 让 PowerShell 等待钩子运行完毕，避免启动较慢时漏报事件。
+
 在 Windows 上，进入 `Glance.exe` 所在文件夹并打开 PowerShell。先查看配置，再把示例路径换成你的项目目录执行安装。
 
 ```powershell

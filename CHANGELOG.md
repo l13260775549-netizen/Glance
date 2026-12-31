@@ -10,13 +10,16 @@
 - 从本版开始，GitHub Actions 为三个安装包及两端可执行文件生成构建来源证明。发布者可按提交复核，用户可核对校验值和[证明](CODE_SIGNING.md)。新增[安全政策](SECURITY.md)和[隐私说明](PRIVACY.md)。
 - Windows ZIP 和 Mac 磁盘映像随附四语离线图文说明 `START-HERE.html`。Mac ZIP 也在应用的 `Contents/Resources` 中提供此文件。
 - 修复 Windows 集成测试中诊断文件被短暂占用时窗口提前退出的问题，补充真实文件占用回归测试。
-- 保留 0.4.2 的应用逻辑、配置和客户端协议。Windows 程序仍未获发行商签名，Mac 应用采用本地临时签名，未经 Apple 公证。系统可能在首次启动时提示。
+- 修复 Windows 在 Grok 钩子启动较慢时可能漏报事件的问题。已启用的项目可在原路径用相同标识重新执行 `--install-hooks` 更新命令。
+- Windows 上多个客户端同时写入时，为短暂的信箱锁冲突预留有限等待时间，减少工具完成事件丢失。保留 0.4.2 的进度算法、配置和客户端协议。Windows 程序仍未获发行商签名，Mac 应用采用本地临时签名，未经 Apple 公证。系统可能在首次启动时提示。
 
 ### Installation and provenance
 
 - A universal Mac DMG adds drag-to-Applications installation. The Mac and Windows ZIP downloads remain available.
 - Three downloadable packages and both executables have GitHub build attestations. See the [Code signing policy](CODE_SIGNING.md), [Privacy](PRIVACY.md) and [Security](SECURITY.md).
-- The offline `START-HERE.html` guide covers installation and verification in four languages. Existing settings, integrations and application behavior are unchanged.
+- The offline `START-HERE.html` guide covers installation and verification in four languages. The progress algorithm, settings and client protocols are unchanged.
+- Grok on Windows now keeps the PowerShell launcher alive for origin checks. Run `--install-hooks` again with the original path and client identifier to upgrade existing project hooks.
+- Windows hooks now wait briefly for a busy mailbox to reduce lost tool completions during concurrent activity.
 - Windows integration diagnostics now tolerate brief file locks. A regression test holds a real file handle during replacement.
 - The Windows app remains unsigned. The Mac app is ad hoc signed without Apple notarization. OS warnings may still appear.
 

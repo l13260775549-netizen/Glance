@@ -8,6 +8,11 @@ use std::{
 };
 
 const NAME: &str = "glance-progress";
+const WAIT_FOR_GUI: &str = " | Write-Output";
+
+fn powershell_hook(client: Client) -> bool {
+    cfg!(windows) && matches!(client, Client::Grok | Client::GrokDesktop)
+}
 
 fn invalid(msg: &str) -> io::Error {
     io::Error::new(ErrorKind::InvalidInput, msg)
@@ -89,9 +94,19 @@ pub(super) fn snippet(client: Client, exe: &Path) -> io::Result<Value> {
             "PostToolUseFailure":[group],"Stop":[group],"StopFailure":[group],"SessionEnd":[group]
         }}));
     }
-    let handler = json!({"type":"command","command":command(client, exe)?,"timeout":3});
+    let mut cmd = command(client, exe)?;
+    if powershell_hook(client) {
+        // A GUI executable can outlive its PowerShell launcher. Keep the
+        // parent alive for the origin check and forward the same JSON reply.
+        cmd.push_str(WAIT_FOR_GUI);
+    }
+    Ok(command_rules(client, &cmd))
+}
+
+fn command_rules(client: Client, cmd: &str) -> Value {
+    let handler = json!({"type":"command","command":cmd,"timeout":3});
     let group = json!({"hooks":[handler]});
-    Ok(match client {
+    match client {
         Client::Antigravity => {
             let tools = json!({"matcher":"*", "hooks":[handler]});
             json!({(NAME): {
@@ -112,7 +127,7 @@ pub(super) fn snippet(client: Client, exe: &Path) -> io::Result<Value> {
             "postToolUseFailure":[handler], "stop":[handler], "sessionEnd":[handler]
         }}),
         Client::Kimi | Client::Qwen => unreachable!(),
-    })
+    }
 }
 
 fn conflict() -> io::Error {
@@ -120,6 +135,42 @@ fn conflict() -> io::Error {
         ErrorKind::AlreadyExists,
         "Existing hook differs from Glance's configuration. Review it before changing it.",
     )
+}
+
+// Upgrade only exact handlers generated for this executable, and only
+// during an explicit project install/remove. Leave custom handlers alone.
+fn upgrade_powershell(
+    client: Client,
+    exe: &Path,
+    data: &mut Value,
+    ours: &Value,
+) -> io::Result<()> {
+    if !powershell_hook(client) {
+        return Ok(());
+    }
+    let legacy = command_rules(client, &command(client, exe)?);
+    for (name, entries) in ours["hooks"].as_object().unwrap() {
+        let old = &legacy["hooks"][name][0];
+        let Some(list) = data
+            .get_mut("hooks")
+            .and_then(|hooks| hooks.get_mut(name))
+            .and_then(Value::as_array_mut)
+        else {
+            continue;
+        };
+        if let Some(i) = list.iter().position(|h| h == old) {
+            if list
+                .iter()
+                .filter(|h| *h == old || **h == entries[0])
+                .count()
+                != 1
+            {
+                return Err(conflict());
+            }
+            list[i] = entries[0].clone();
+        }
+    }
+    Ok(())
 }
 
 fn merge(client: Client, config: &mut Value, ours: &Value, install: bool) -> io::Result<()> {
@@ -181,9 +232,11 @@ fn merge(client: Client, config: &mut Value, ours: &Value, install: bool) -> io:
                             })
                         });
                     }
-                    h["command"]
-                        .as_str()
-                        .is_some_and(|c| c.ends_with(" --hook grok-desktop"))
+                    h["command"].as_str().is_some_and(|c| {
+                        c.strip_suffix(WAIT_FOR_GUI)
+                            .unwrap_or(c)
+                            .ends_with(" --hook grok-desktop")
+                    })
                 }) {
                     return Err(conflict());
                 } else if install {
@@ -258,14 +311,16 @@ pub(super) fn configure(
         let raw = original.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&original);
         data = serde_json::from_slice(raw)
             .map_err(|_| invalid("Expected valid JSON in hook configuration"))?;
+        let previous = data.clone();
+        upgrade_powershell(client, exe, &mut data, &ours)?;
         if data == ours {
             if !install {
                 fs::remove_file(&path)?;
+                return Ok(path);
             }
-            return Ok(path);
+        } else {
+            merge(client, &mut data, &ours, install)?;
         }
-        let previous = data.clone();
-        merge(client, &mut data, &ours, install)?;
         if data == previous {
             return Ok(path);
         }
@@ -329,6 +384,47 @@ mod tests {
             assert_eq!(fs::read(&file).unwrap(), data);
             apply(false);
             assert!(!file.exists());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_grok_waits_and_preserves_legacy_project_rules() {
+        for client in [Client::Grok, Client::GrokDesktop] {
+            let tmp = tempfile::tempdir().unwrap();
+            let apply = |install| configure(client, &exe(), tmp.path(), install).unwrap();
+            let path = apply(true);
+            let current = fs::read_to_string(&path).unwrap();
+            assert!(current.contains(WAIT_FOR_GUI));
+            let old = current.replace(WAIT_FOR_GUI, "");
+            fs::write(&path, &old).unwrap();
+            apply(true);
+            assert_eq!(fs::read_to_string(&path).unwrap(), current);
+            fs::write(&path, &old).unwrap();
+            apply(false);
+            assert!(!path.exists());
+            if client == Client::GrokDesktop {
+                let mut mixed: Value = serde_json::from_str(&old).unwrap();
+                let other = json!({"command":"run-test"});
+                mixed["hooks"]["stop"]
+                    .as_array_mut()
+                    .unwrap()
+                    .insert(0, other.clone());
+                fs::write(&path, mixed.to_string()).unwrap();
+                apply(true);
+                apply(true);
+                let upgraded: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                let rules = upgraded["hooks"]["stop"].as_array().unwrap();
+                assert_eq!(rules.len(), 2);
+                assert_eq!(rules[0], other);
+                assert!(rules[1]["command"]
+                    .as_str()
+                    .unwrap()
+                    .ends_with(WAIT_FOR_GUI));
+                apply(false);
+                let leftover: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                assert_eq!(leftover, json!({"version":1,"hooks":{"stop":[other]}}));
+            }
         }
     }
 
