@@ -1,5 +1,6 @@
-//! Win32 non-activating layered window, notification area icon and optional
-//! system acrylic. The backdrop is a separate, input-transparent owned surface.
+//! One non-activating layered window and a notification area icon. Keep the
+//! glass and content in the same alpha surface. Windows 11 can composite a
+//! separate DWM backdrop as a rectangle even with a rounded window region.
 use crate::{
     config::{self, Launch},
     desktop::{Event, Native},
@@ -22,18 +23,14 @@ use tiny_skia::Pixmap;
 use windows_sys::Win32::{
     Foundation::*,
     Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
-    Graphics::{Dwm::*, Gdi::*},
+    Graphics::Gdi::*,
     System::{
         DataExchange::*, Diagnostics::ToolHelp::*, LibraryLoader::GetModuleHandleW, Memory::*,
         Registry::*,
     },
     UI::{
-        Accessibility::HIGHCONTRASTW,
-        Controls::{Dialogs::*, MARGINS},
-        HiDpi::*,
-        Input::KeyboardAndMouse::*,
-        Shell::*,
-        WindowsAndMessaging::*,
+        Accessibility::HIGHCONTRASTW, Controls::Dialogs::*, HiDpi::*, Input::KeyboardAndMouse::*,
+        Shell::*, WindowsAndMessaging::*,
     },
 };
 
@@ -237,50 +234,6 @@ unsafe fn tray(hwnd: HWND, icon: HICON, mode: u32) -> bool {
     data.szTip[..text.len()].copy_from_slice(&text);
     Shell_NotifyIconW(mode, &data) != 0
 }
-unsafe fn backdrop(instance: HINSTANCE) -> HWND {
-    let name = wide("GlanceBackdropWindow");
-    let mut cls: WNDCLASSW = zeroed();
-    cls.hInstance = instance;
-    cls.lpfnWndProc = Some(DefWindowProcW);
-    cls.lpszClassName = name.as_ptr();
-    RegisterClassW(&cls);
-    let b = CreateWindowExW(
-        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
-        name.as_ptr(),
-        null(),
-        WS_POPUP,
-        0,
-        0,
-        1,
-        1,
-        null_mut(),
-        null_mut(),
-        instance,
-        null(),
-    );
-    if b.is_null() {
-        return b;
-    }
-    let margins = MARGINS {
-        cxLeftWidth: -1,
-        cxRightWidth: -1,
-        cyTopHeight: -1,
-        cyBottomHeight: -1,
-    };
-    let value = DWMSBT_TRANSIENTWINDOW;
-    if DwmExtendFrameIntoClientArea(b, &margins) != 0
-        || DwmSetWindowAttribute(
-            b,
-            DWMWA_SYSTEMBACKDROP_TYPE as u32,
-            &value as *const _ as _,
-            4,
-        ) != 0
-    {
-        DestroyWindow(b);
-        return null_mut();
-    }
-    b
-}
 struct Surface {
     dc: HDC,
     bmp: HBITMAP,
@@ -367,14 +320,11 @@ impl Drop for Surface {
 }
 pub struct Host {
     hwnd: HWND,
-    back: HWND,
-    theme: Option<Appearance>,
     icon: HICON,
     owns_icon: bool,
     show: bool,
     front: Option<bool>,
     frame: Rect,
-    diameter: i32,
     prior: Point,
     layer: Option<Surface>,
     ok: bool,
@@ -402,7 +352,6 @@ impl Host {
             cls.lpfnWndProc = Some(wnd);
             cls.hIcon = icon;
             RegisterClassW(&cls);
-            let back = backdrop(instance);
             let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_ACCEPTFILES,
                 name.as_ptr(),
@@ -412,7 +361,7 @@ impl Host {
                 0,
                 1,
                 1,
-                back,
+                null_mut(),
                 null_mut(),
                 instance,
                 null(),
@@ -438,15 +387,12 @@ impl Host {
             let registered = tray(hwnd, icon, NIM_ADD);
             Self {
                 hwnd,
-                back,
-                theme: None,
                 icon,
                 owns_icon,
                 registered,
                 show: false,
                 front: None,
                 frame: Rect::default(),
-                diameter: 0,
                 prior: Point::default(),
                 layer: None,
                 ok: false,
@@ -483,27 +429,14 @@ impl Native for Host {
         }
     }
     fn native_blur(&self) -> bool {
-        !self.back.is_null()
+        false
     }
     fn appearance(&mut self) -> Appearance {
-        let current = if personalized("AppsUseLightTheme") {
+        if personalized("AppsUseLightTheme") {
             Appearance::Light
         } else {
             Appearance::Dark
-        };
-        if self.theme != Some(current) && self.native_blur() {
-            let dark = i32::from(current == Appearance::Dark);
-            unsafe {
-                DwmSetWindowAttribute(
-                    self.back,
-                    DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
-                    &dark as *const _ as _,
-                    4,
-                );
-            }
         }
-        self.theme = Some(current);
-        current
     }
     fn accessibility(&self) -> (bool, bool) {
         unsafe {
@@ -568,31 +501,16 @@ impl Native for Host {
                 return;
             }
             let flag = if show { SW_SHOWNOACTIVATE } else { SW_HIDE };
-            if !self.back.is_null() {
-                ShowWindow(self.back, flag);
-            }
             ShowWindow(self.hwnd, flag);
             self.show = show;
         }
     }
-    fn present(&mut self, frame: Rect, r: f32, _: Screen, pin: bool, pixels: &Pixmap) {
+    fn present(&mut self, frame: Rect, _: f32, _: Screen, pin: bool, pixels: &Pixmap) {
         unsafe {
             let top = if pin { HWND_TOPMOST } else { HWND_NOTOPMOST };
             let (w, h) = (pixels.width() as i32, pixels.height() as i32);
             let resize = self.layer.as_ref().is_none_or(|s| (s.w, s.h) != (w, h));
-            let pin_changed = self.front != Some(pin);
-            if pin_changed {
-                if !self.back.is_null() {
-                    SetWindowPos(
-                        self.back,
-                        top,
-                        0,
-                        0,
-                        0,
-                        0,
-                        SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE,
-                    );
-                }
+            if self.front != Some(pin) {
                 SetWindowPos(
                     self.hwnd,
                     top,
@@ -606,31 +524,6 @@ impl Native for Host {
             }
             if resize {
                 self.layer = Surface::create(w, h)
-            }
-            if !self.back.is_null() {
-                let d = (2. * r).round().min(w.min(h) as f32) as i32;
-                if resize || d != self.diameter {
-                    let region = CreateRoundRectRgn(1, 1, w, h, d, d);
-                    if !region.is_null() {
-                        if SetWindowRgn(self.back, region, 0) == 0 {
-                            DeleteObject(region);
-                        } else {
-                            self.diameter = d;
-                        }
-                    }
-                }
-                // Numeric updates alone need only the foreground bitmap.
-                if resize || pin_changed || self.frame != frame {
-                    SetWindowPos(
-                        self.back,
-                        self.hwnd,
-                        frame.x as i32,
-                        frame.y as i32,
-                        w,
-                        h,
-                        SWP_NOACTIVATE | SWP_NOOWNERZORDER,
-                    );
-                }
             }
             self.ok = self
                 .layer
@@ -773,11 +666,7 @@ impl Native for Host {
         set_login_value(STARTKEY, &std::env::current_exe()?, mode)
     }
     fn material(&self) -> &'static str {
-        if self.native_blur() {
-            "DWM acrylic"
-        } else {
-            "layered"
-        }
+        "layered"
     }
     fn association(&self) -> bool {
         unsafe {
@@ -864,7 +753,11 @@ impl Native for Host {
             }
             let mut b: RECT = zeroed();
             GetWindowRect(self.hwnd, &mut b);
+            // A transparent foreground bitmap alone cannot detect a rectangular
+            // owner showing through its corners.
             self.ok
+                && GetWindow(self.hwnd, GW_OWNER).is_null()
+                && GetWindowLongW(self.hwnd, GWL_EXSTYLE) as u32 & WS_EX_LAYERED != 0
                 && IsWindowVisible(self.hwnd) != 0
                 && ((b.right - b.left) as f32 - self.frame.w).abs() < 1.1
                 && ((b.bottom - b.top) as f32 - self.frame.h).abs() < 1.1
@@ -881,9 +774,6 @@ impl Drop for Host {
                 DestroyIcon(self.icon);
             }
             DestroyWindow(self.hwnd);
-            if !self.back.is_null() {
-                DestroyWindow(self.back);
-            }
         }
     }
 }

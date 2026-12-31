@@ -750,6 +750,9 @@ fn smoke_step(desk: &mut Desk, step: usize, t: Ms) {
             desk.update(artificial(done), t)
         }
         _ => {
+            // Finish on the vertical idle capsule. Step 0 covers horizontal idle.
+            desk.v.cfg.pos.edge = Edge::Right;
+            desk.v.cfg.pos.vertical = true;
             desk.v.hover = false;
             desk.update(artificial(demo(0)), t)
         }

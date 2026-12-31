@@ -682,7 +682,13 @@ pub fn valid_surface(pix: &Pixmap) -> bool {
             p.alpha() > 235 && (p.red().abs_diff(p.green()) > 35 || p.blue().abs_diff(p.red()) > 35)
         })
         .count();
-    covered > pixels.len() / 2 && detail > pixels.len() / 1000 && pixels[0].alpha() < 10
+    let w = pix.width() as usize;
+    let n = pixels.len();
+    covered > n / 2
+        && detail > n / 1000
+        && [0, w - 1, n - w, n - 1]
+            .iter()
+            .all(|&i| pixels[i].alpha() < 10)
 }
 pub fn image_of(pix: &Pixmap) -> RgbaImage {
     RgbaImage::from_fn(pix.width(), pix.height(), |x, y| {

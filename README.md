@@ -33,7 +33,9 @@
 
 [发布说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2) · [从源码构建](docs/Development.md)
 
-Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发行商签名。系统可能提示风险或阻止启动。请核对下载来源和校验值，也可以自行编译。Windows 版已在 Wine 下测试，仍需 Windows 真机验证。
+Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发行商签名。系统可能提示风险或阻止启动。请核对下载来源和校验值，也可以自行编译。
+
+**Windows 11 圆角修复**　如果胶囊外出现灰色方角，请从 [`main` 分支构建](docs/Development.md#windows-x64)。修复已在 Windows 11 上验证，上方的 0.3.2 下载包尚未包含此修复。
 
 ## 第一次用
 

@@ -82,7 +82,11 @@ with TemporaryDirectory(prefix="glance-languages-") as tmp:
             assert result["native_surfaces"] == result["expected"] == 12
             assert result["focus_hits"] == 0 and result["focus_samples"] > 0
             for i in range(1, 13):
-                png_signature(directory / f"native-{i:02}.png")
+                width, height, _ = png_signature(directory / f"native-{i:02}.png")
+                if i == 1:
+                    assert width > 2 * height, "expected horizontal idle capsule"
+                if i == 12:
+                    assert height > 2 * width, "expected vertical idle capsule"
             windows[lang] = result["native_surfaces"]
     assert not (root/"isolated"/"settings.json").exists()
     print(json.dumps(dict(languages=locales, screens=sum(map(len, all_views.values())),

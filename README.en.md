@@ -20,7 +20,9 @@ This 12-second walkthrough uses the app's renderer, synthetic tasks and compress
 | macOS 12+, Apple silicon or Intel | [Universal ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-macOS-Universal.zip) | Unzip, move `Glance.app` to Applications and open it. |
 | Windows 10 or 11, x64 | [Windows ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-Windows-x64.zip) | Extract the whole ZIP into a permanent folder and open `Glance.exe`. |
 
-The Mac app is ad hoc signed and has no Apple notarization. The Windows build is unsigned and has been tested in Wine. Native Windows testing is still pending. Your OS may warn or block launch. Check the [release and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2) or [build from source](docs/Development.md).
+The Mac app is ad hoc signed and has no Apple notarization. The Windows build is unsigned. Your OS may warn or block launch. Check the [release and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2) or [build from source](docs/Development.md).
+
+**Windows 11 corner fix.** If grey corners appear outside the capsule, [build from `main`](docs/Development.md#windows-x64). The fix was tested on Windows 11 and is pending inclusion in a release. The 0.3.2 ZIP above predates it.
 
 ## A day with Glance
 
