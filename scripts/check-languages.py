@@ -1,0 +1,89 @@
+"""Exercise the shipped language picker with demo tasks and a temporary profile."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("binary", type=Path)
+parser.add_argument("--native", action="store_true", help="also verify 12 native window states in each language")
+args = parser.parse_args()
+binary = args.binary.resolve(strict=True)
+wine = os.environ.get("ISLAND_WINE") if binary.suffix.lower() == ".exe" else None
+command = ([wine] if wine else []) + [str(binary)]
+locales = ("zh", "en", "ja", "de")
+views = ("idle", "hover", "one", "three", "six", "vertical", "list", "long", "small",
+         "large", "finishing", "done", "mixed", "many", "settings", "avatar", "offline", "link")
+
+
+def target(path):
+    if wine:
+        return "Z:" + str(path.resolve()).replace("/", "\\")
+    return str(path)
+
+
+def run(*options, env):
+    return subprocess.run([*command, *options], env=env, check=True, capture_output=True, timeout=55)
+
+
+def png_signature(file):
+    data = file.read_bytes()
+    assert data.startswith(b"\x89PNG\r\n\x1a\n") and b"IEND" in data[-16:], file.name
+    width, height = struct.unpack_from(">II", data, 16)
+    assert width and height, file.name
+    return width, height, hashlib.sha256(data).hexdigest()
+
+
+def rendered(folder, env, *flags):
+    run("--render", target(folder), *flags, env=env)
+    result = {}
+    for name in views:
+        for theme in ("", "dark"):
+            result[name, theme] = png_signature(folder / theme / (name + ".png"))
+        assert result[name, ""][:2] == result[name, "dark"][:2], name
+        assert result[name, ""][2] != result[name, "dark"][2], name
+    return result
+
+
+with TemporaryDirectory(prefix="glance-languages-") as tmp:
+    root = Path(tmp)
+    env = dict(os.environ, CODEX_HOME=target(root/"empty"), ISLAND_CONFIG_DIR=target(root/"isolated"))
+    all_views = {lang: rendered(root/lang, env, "--lang", lang) for lang in locales}
+    for scene in ("settings", "avatar", "list", "hover", "done", "link", "offline"):
+        for theme in ("", "dark"):
+            rows = [data[scene, theme] for data in all_views.values()]
+            assert len({row[:2] for row in rows}) == 1, scene
+            assert len({row[2] for row in rows}) == 4, scene
+    # The collapsed, text-free capsule must not change with the language.
+    for theme in ("", "dark"):
+        assert len({data["idle", theme] for data in all_views.values()}) == 1
+    system_checks = {}
+    if sys.platform == "darwin" and binary.suffix.lower() != ".exe":
+        # NSUserDefaults argument-domain overrides exist only in each child.
+        for order, expected in [("zh-Hans-CN", "zh"), ("en-GB", "en"), ("ja-JP", "ja"),
+                                ("de-AT", "de"), ("fr-CA,de-DE", "de"), ("es-ES", "en")]:
+            actual = rendered(root/order, env, "-AppleLanguages", "("+order+")")
+            assert actual == all_views[expected], (order, expected)
+            system_checks[order] = expected
+    windows = {}
+    if args.native:
+        for lang in locales:
+            directory = root / ("native-" + lang)
+            report = root / (lang + ".json")
+            run("--smoke", "--lang", lang,
+                env=dict(env, ISLAND_SMOKE_DIR=target(directory), ISLAND_SMOKE_REPORT=target(report)))
+            result = json.loads(report.read_text(encoding="utf-8"))
+            assert result["lang"] == lang and result["cjk"]
+            assert result["native_surfaces"] == result["expected"] == 12
+            assert result["focus_hits"] == 0 and result["focus_samples"] > 0
+            for i in range(1, 13):
+                png_signature(directory / f"native-{i:02}.png")
+            windows[lang] = result["native_surfaces"]
+    assert not (root/"isolated"/"settings.json").exists()
+    print(json.dumps(dict(languages=locales, screens=sum(map(len, all_views.values())),
+                          system_checks=system_checks, native_windows=windows, result="pass")))
