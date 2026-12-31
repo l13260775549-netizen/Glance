@@ -8,7 +8,7 @@ license = "MIT"
 publish = false
 include = [
   "/src/**/*.rs", "/examples/*.rs", "/LICENSE", "/README.en.md", "/assets/**", "/build.rs", "/README.md", "/docs/*.md",
-  "/scripts/*.py", "/scripts/*.cjs", "/scripts/*.ps1", "/scripts/*.sh", "/scripts/zig/*", "/scripts/fixtures/*",
+  "/scripts/*.py", "/scripts/glance_tools/**/*.py", "/scripts/*.cjs", "/scripts/*.ps1", "/scripts/*.sh", "/scripts/zig/*", "/scripts/fixtures/*",
 ]
 
 [dependencies]

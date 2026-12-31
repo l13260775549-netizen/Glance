@@ -2,8 +2,8 @@
 //! recording, user profile, database, chat deep link or model request.
 use super::*;
 use crate::{
-    draw::{self, Appearance, Canvas, Text},
-    i18n::Language,
+    presentation::draw::{self, Appearance, Canvas, Text},
+    shared::i18n::Language,
 };
 use tiny_skia::{Pixmap, Transform};
 

@@ -1,6 +1,6 @@
 # 余光开发说明
 
-[首页](../README.md) · [使用说明](使用说明.md) · [测试记录](TEST-REPORT.md)
+[首页](../README.md) · [使用说明](使用说明.md) · [测试记录](TEST-REPORT.md) · [重构目录与验证](REFACTOR.md)
 
 ## 进度计算
 
@@ -11,11 +11,11 @@
 
 ## 数据如何流动
 
-1. `src/watch.rs` 监听本地文件变化，合并短时间内的重复通知。Mac 使用 `kqueue` 补充监听 SQLite 的写入。应用在静止时停止动画绘制。
-2. `src/source.rs` 用只读 SQLite 连接查询 `CODEX_HOME` 下的 `state_*.sqlite` 和 `thread_history_*.sqlite`。只投影任务展示和估算需要的字段。`src/tail.rs` 在对应的本机会话文件中增量补查步骤更新，没有历史索引时读取事件类型、时间和状态。不会写入聊天、恢复会话、发送按键或让模型定时汇报。
-3. `src/model.rs` 用会话和轮次共同标识每项任务。计划优先，缺少步骤时交给 `src/estimate.rs` 用分组后的本地活动与过去的时长估算。只随新证据推进。数字代表估算，不能证明某个工作量已经交付。等待确认时冻结，断开时灰显，完成、取消和失败各自处理。
-4. `src/layout.rs`、`src/paint.rs`、`src/desktop.rs` 处理布局、玻璃材质上的文字和进度条、点击、动画与多屏停靠。`src/platform/` 封装各系统窗口、托盘、剪贴板、文件选择器与登录启动。
-5. `src/mcp.rs` 提供可选的本机 stdio 服务。浮窗自动刷新不走模型、MCP 或网络。运行时仅把编号、百分比和状态写入本机临时快照。正常退出移除快照，异常退出也不会把旧文件当成在线进度。
+1. `src/features/observer/` 监听本地文件变化，合并短时间内的重复通知。Mac 使用 `kqueue` 补充监听 SQLite 的写入。应用在静止时停止动画绘制。
+2. `src/features/codex/` 用只读 SQLite 连接查询 `CODEX_HOME` 下的 `state_*.sqlite` 和 `thread_history_*.sqlite`。只投影任务展示和估算需要的字段。`src/features/codex/rollout/` 在对应的本机会话文件中增量补查步骤更新，没有历史索引时读取事件类型、时间和状态。不会写入聊天、恢复会话、发送按键或让模型定时汇报。
+3. `src/features/progress/` 用会话和轮次共同标识每项任务。计划优先，缺少步骤时交给 `src/features/progress/estimate.rs` 用分组后的本地活动与过去的时长估算。只随新证据推进。数字代表估算，不能证明某个工作量已经交付。等待确认时冻结，断开时灰显，完成、取消和失败各自处理。
+4. `src/presentation/layout/`、`src/presentation/paint/`、`src/app/desktop/` 处理布局、玻璃材质上的文字和进度条、点击、动画与多屏停靠。`src/infrastructure/platform/` 封装各系统窗口、托盘、剪贴板、文件选择器与登录启动。
+5. `src/features/mcp/` 提供可选的本机 stdio 服务。浮窗自动刷新不走模型、MCP 或网络。运行时仅把编号、百分比和状态写入本机临时快照。正常退出移除快照，异常退出也不会把旧文件当成在线进度。
 
 本地索引属于版本相关的实现细节。未写入本机的云任务、超出兼容范围的旧日志、未识别的数据格式都可能漏报。冷启动只接入有近期活动的任务，避免把陈旧记录误判成正在执行。没有动静的长编译也可能标红。详情见[使用说明](使用说明.md)。
 
@@ -23,10 +23,10 @@
 
 0.4.1 支持五个钩子入口，包括 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks)、[Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。Kimi 只预览用户级 TOML。Grok 桌面版兼容 [Cursor 宿主进程](https://docs.grok.com/build/agents-window/enterprise/endpoint-security)，同时要求对应的环境变量。
 
-新客户端共用的接口在 [src/hooks/mod.rs](../src/hooks/mod.rs)。继续接入其他客户端前，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
+新客户端共用的接口在 [src/features/hooks/mod.rs](../src/features/hooks/mod.rs)。继续接入其他客户端前，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
 
-1. 在 `Client` 和 `Client::ALL` 中注册标识、显示名，并在 `origin.rs` 限定允许的原生宿主。未知来源和 Claude Code 不得写入事件。当前按调用进程、环境及事件格式检查，无法防御有权限改动本机程序的用户。
-2. 按 `Adapter` 的 `decode` 和 `reply` 在 `native.rs` 解码并返回客户端协议所需的最小响应。只提取会话、轮次、操作标识及 `Phase`。回复不能审批工具、追加提示词或发起模型调用。没有确切成功信号时不可填报 100%。
+1. 在 `src/shared/client.rs` 的 `Client` 和 `Client::ALL` 中注册标识、显示名，并在 `origin.rs` 限定允许的原生宿主。未知来源和 Claude Code 不得写入事件。当前按调用进程、环境及事件格式检查，无法防御有权限改动本机程序的用户。
+2. 按 `Adapter` 的 `decode` 和 `reply` 在 `native/decoders.rs` 解码并通过 `native/mod.rs` 校验，返回客户端协议所需的最小响应。只提取会话、轮次、操作标识及 `Phase`。回复不能审批工具、追加提示词或发起模型调用。没有确切成功信号时不可填报 100%。
 3. 在 `setup.rs` 加入可预览、可重复安装和卸载的项目配置。不要改动全局设置。遇到同名但内容不同的配置时保留用户文件并报错。
 4. 复用 `stream.rs` 的本地事件队列、标识转换、去重和超时机制。界面只消费归一化任务。增加脱敏事件测试，覆盖取消、失败、乱序、重复、子任务和拒绝来源，再扩充 `scripts/check-hooks.py`。开发验证不需要真实提示词或供应商 API 密钥。
 
@@ -72,6 +72,8 @@ bash scripts/cross-windows.sh
 脚本会构建测试程序。交叉编译本身不会运行 Windows 测试。发行包无 Windows 发行商签名。
 
 ## 开发验证
+
+保留 `scripts/*.py` 命令行入口。工具代码按用途放在 `scripts/glance_tools/` 下，各脚本通过 `runtime.py` 解析可执行文件路径和测试环境，通过 `transport.py` 生成 MCP 测试报文。模拟宿主和原生 Hook 报文见 `hooks/`，SQLite 回放和负载检查见 `progress/`，发布包与资源检查见 `release/`。Python 仅用于开发验证和打包，桌面程序运行时不需要 Python。
 
 ```sh
 source scripts/env.sh

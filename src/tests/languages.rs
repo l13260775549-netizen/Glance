@@ -1,11 +1,11 @@
 use super::*;
 use crate::{
-    draw::{Text, FALLBACK},
-    i18n::{
+    features::mcp::Snapshot,
+    presentation::draw::{Text, FALLBACK},
+    shared::i18n::{
         Language::{self, *},
         Msg, MENU,
     },
-    mcp::Snapshot,
 };
 
 #[test]
@@ -186,7 +186,7 @@ fn hook_tasks_show_local_status_and_never_offer_codex_links() {
     let mut text = Text::default();
     for lang in Language::ALL {
         let mut view = View {
-            tasks: crate::diagnostic::platform_demo(lang),
+            tasks: crate::features::progress::platform_demo(lang),
             system_language: lang,
             online: true,
             ..Default::default()
@@ -244,7 +244,7 @@ fn hook_tasks_show_local_status_and_never_offer_codex_links() {
                 seen.sort_unstable();
                 assert_eq!(seen, [0, 1, 2]);
                 let render = |v: &View, text: &mut Text| {
-                    crate::paint::render(v, &l, text, 1., (l.w, l.h), 1.)
+                    crate::presentation::paint::render(v, &l, text, 1., (l.w, l.h), 1.)
                 };
                 let first = render(&view, &mut text);
                 // A stale interpolation value must not leak into any hook task
