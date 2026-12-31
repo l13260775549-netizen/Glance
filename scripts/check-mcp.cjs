@@ -1,7 +1,7 @@
 // Usage: node scripts/check-mcp.cjs /absolute/path/to/glance
-// Only synthetic records are passed to the local stdio client.
-const {Client}=require("@modelcontextprotocol/sdk/client/index.js");
-const {StdioClientTransport}=require("@modelcontextprotocol/sdk/client/stdio.js");
+// Test anonymous diagnostics with synthetic rollouts, and denied MCP access
+// from a non-Codex process. The Rust tests exercise the protocol itself.
+const {spawnSync}=require("node:child_process");
 const {mkdtempSync, mkdirSync,writeFileSync,appendFileSync,rmSync}=require("node:fs");
 const {tmpdir}=require("node:os");
 const path=require("node:path");
@@ -20,48 +20,42 @@ function make(n){
     record(t+23000,"response_item",{type:"function_call_output",output:"private content must never be echoed"}));
   return {file,turn_id};
 }
-async function run(){
+function run(){
   const list=[make(1),make(2),make(3)];
   const wine=process.env.ISLAND_WINE;
   const native=p=>wine?"Z:"+path.resolve(p).replaceAll("/","\\"):p;
   const bin=path.resolve(process.argv[2]);
-  const env={CODEX_HOME:native(root),ISLAND_CONFIG_DIR:native(path.join(root,"glance"))};
-  if(wine){
-    assert(process.env.WINEPREFIX, "Use a dedicated Wine prefix");
-    for(const key of ["WINEPREFIX","WINEDEBUG","WINEARCH","WINEDLLOVERRIDES","HOME","PATH","XDG_CACHE_HOME","XDG_CONFIG_HOME","XDG_DATA_HOME"]){
-      if(process.env[key])env[key]=process.env[key];
-    }
+  const env={...process.env,CODEX_HOME:native(root),ISLAND_CONFIG_DIR:native(path.join(root,"glance"))};
+  if(wine)assert(process.env.WINEPREFIX, "Use a dedicated Wine prefix");
+  function invoke(option,overrides={},input=""){
+    const args=wine?[bin,option]:[option];
+    const result=spawnSync(wine||bin,args,{input,env:{...env,...overrides},encoding:"utf8",timeout:15000});
+    if(result.error)throw result.error;
+    assert.doesNotMatch(result.stdout+result.stderr,/private|11111111|22222222/i);
+    return result;
   }
-  const transport=new StdioClientTransport({command:wine||bin,args:wine?[bin,"--mcp"]:["--mcp"],env});
-  const c=new Client({name:"qa",version:"1.0.0"});
-  const read=async(args={})=>{
-    const result=await c.callTool({name:"progress",arguments:args});
-    assert.equal(result.content.length,1);
-    assert.equal(result.content[0].type,"text");
-    assert.ok(!result.isError);
-    const data=JSON.parse(result.content[0].text);
+  function read(){
+    const result=invoke("--probe");
+    assert.equal(result.status,0);
+    const data=JSON.parse(result.stdout).tasks;
     for (const entry of data) {
-      assert.equal(entry.length,3);assert.match(entry[0],/^[A-Z]$/);
+      assert.equal(entry.length,4);assert.match(entry[0],/^[A-Z]$/);
       assert.ok(entry[1]>0 && entry[1]<=100);
-      assert.match(entry[2],/^(run|slow|stuck|wait|sync|done|failed|stop)$/)
+      assert.match(entry[2],/^(run|slow|stuck|wait|sync|done|failed|stop)$/);
+      assert.ok(Number.isInteger(entry[3]));
     }
-    assert.ok(!JSON.stringify(result).includes("private"));return data;
+    return data;
   }
-  try{
-    await c.connect(transport);
-    assert.equal(c.getServerVersion().name,"Glance");
-    await c.ping();
-    assert.deepEqual((await c.listTools()).tools.map(x=>x.name),["progress"]);
-    const all=await read();assert.equal(all.length,3);
-    assert.deepEqual(await read({id:"B"}),[all[1]]);
-    const {file,turn_id}=list[0];
-    appendFileSync(file,record(Date.now(),"event_msg",{type:"task_complete",turn_id}));
-    const after=await read();assert.equal(after.filter(row=>row[2]==="run").length,2);
-    assert.deepEqual(await read({id:"B"}),[all[1]]);
-    assert.equal((await read({id:"Z"})).length,0);
-    console.log("PASS  official MCP client / initialize / ping / tools / batch / filter / refresh / privacy");
-  }finally{
-    await c.close();rmSync(root,{recursive:true,force:true});
+  assert.equal(read().length,3);
+  const input=JSON.stringify({jsonrpc:"2.0",method:"initialize",id:1,params:{protocolVersion:"2025-11-25"}})+"\n";
+  for (const caller of [{},{CLAUDECODE:"1"}]){
+    const result=invoke("--mcp",caller,input);
+    assert.equal(result.status,2);
+    assert.equal(result.stdout,"");
   }
+  const {file,turn_id}=list[0];
+  appendFileSync(file,record(Date.now(),"event_msg",{type:"task_complete",turn_id}));
+  assert.equal(read().filter(row=>row[2]==="run").length,2);
+  console.log("PASS  synthetic rollouts / refresh / privacy / non-Codex and Claude Code MCP denied");
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1});
+try { run(); } finally { rmSync(root,{recursive:true,force:true}); }

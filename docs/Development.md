@@ -19,9 +19,20 @@
 
 本地索引属于版本相关的实现细节。未写入本机的云任务、超出兼容范围的旧日志、未识别的数据格式都可能漏报。冷启动只接入有近期活动的任务，避免把陈旧记录误判成正在执行。没有动静的长编译也可能标红。详情见[使用说明](使用说明.md)。
 
+## 扩展本地客户端
+
+0.4.0 的三个钩子入口分别对应 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks) 和 [Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。
+
+预留的国产客户端接口在 [src/hooks/mod.rs](../src/hooks/mod.rs)。接入千问、Kimi 等客户端时，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
+
+1. 在 `Client` 和 `Client::ALL` 中注册标识、显示名，并在 `origin.rs` 限定允许的原生宿主。未知来源和 Claude Code 不得写入事件。当前按调用进程、环境及事件格式检查，无法防御有权限改动本机程序的用户。
+2. 按 `Adapter` 的 `decode` 和 `reply` 在 `native.rs` 解码并返回客户端协议所需的最小响应。只提取会话、轮次、操作标识及 `Phase`。回复不能审批工具、追加提示词或发起模型调用。没有确切成功信号时不可填报 100%。
+3. 在 `setup.rs` 加入可预览、可重复安装和卸载的项目配置。不要改动全局设置。遇到同名但内容不同的配置时保留用户文件并报错。
+4. 复用 `stream.rs` 的本地事件队列、标识转换、去重和超时机制。界面只消费归一化任务。增加脱敏事件测试，覆盖取消、失败、乱序、重复、子任务和拒绝来源，再扩充 `scripts/check-hooks.py`。开发验证不需要真实提示词或供应商 API 密钥。
+
 ## 可选 MCP
 
-在菜单栏或托盘点「复制 MCP 配置」，也可以运行 `Glance --mcp-config` 输出当前可执行文件的配置。按需将配置加到支持本机 stdio 的客户端。不自动修改用户的 Codex 配置。
+运行 `Glance --mcp-config` 输出配置，按需加到本机 Codex。只接受受支持的 Codex 父进程直接启动的 stdio 连接，其他来源会被拒绝。不会自动修改用户配置。MCP 只返回 Codex 任务，不暴露其他客户端的活动。
 
 唯一工具为 `progress`。传入 `{}` 返回所有进度，传入 `{"id":"B"}` 只返回 B。示例结果为 `[["A",76,"run"],["B",42,"stuck"]]`。编号不包含标题、路径和会话 ID。未打开浮窗时，显式查询可直接读取一次本机状态。初始化、工具发现和心跳不读取任务。没有监听网络端口，远程网页端不能直接连接本机 stdio。
 
@@ -50,7 +61,7 @@ rustup target add x86_64-pc-windows-msvc
 .\scripts\build-windows.ps1
 ```
 
-也可以在 Mac 上交叉构建。当前 Windows 测试包使用以下方式生成。需要 Python 3 与 Zig 0.14.1，可用 `ZIG_BINARY` 指定绝对路径。
+默认的 Windows 构建脚本静态链接 MSVC 运行库。也可以在 Mac 上交叉构建，需要 Python 3 与 Zig 0.14.1，可用 `ZIG_BINARY` 指定绝对路径。
 
 ```sh
 source scripts/env.sh
@@ -73,28 +84,30 @@ app="$CARGO_TARGET_DIR/release/glance"
 "$app" --smoke --lang en
 "$app" --native-bench 45
 python3 scripts/check-languages.py "$app"
+python3 scripts/check-hooks.py "$app"
 python3 scripts/check-live.py "$app"
 python3 scripts/check-load.py "$app"
 python3 scripts/check-stdio.py "$app"
 python3 scripts/check-pacing.py "$app"
 ```
 
-- `--render work/screens` 使用模拟任务导出两组界面。目录中是浅色，`dark/` 中是深色，每组 18 种状态。系统实时合成的背后模糊和阴影只在实际浮窗中可见。
+- `--render work/screens` 使用模拟任务导出两组界面。目录中是浅色，`dark/` 中是深色，每组 20 种状态。可用 `--demo-platforms --lang zh` 查看三平台同屏演示。
 - `--render`、`--demo` 和 `--smoke` 可附加 `--lang zh`、`--lang en`、`--lang ja` 或 `--lang de`。例如 `--demo 3 --lang ja` 打开日文三任务示例。测试与日常偏好分开保存。
-- `scripts/check-languages.py` 在临时目录检查四种语言和两套配色的 144 个界面。Mac 还会核对 6 种进程内语言偏好，不修改系统设置。添加 `--native` 会依次打开四个模拟浮窗，检查菜单或窗口标题、焦点和界面。测试 EXE 时可用 `ISLAND_WINE` 指定 Wine。
+- `scripts/check-languages.py` 在临时目录检查四种语言和两套配色的 160 个界面。Mac 还会核对 6 种进程内语言偏好，不修改系统设置。添加 `--native` 会依次打开四个模拟浮窗，检查菜单或窗口标题、焦点和界面。测试 EXE 时可用 `ISLAND_WINE` 指定 Wine。
 - `--demo 6` 打开独立的模拟窗口，不跳转真实会话、不更改登录项。右键选退出。`--smoke` 循环验证 12 个界面状态后自动退出。`--native-bench` 只写临时模拟库，测量数据库提交到原生窗口首次提交含变化数字的画面的耗时。
 - `--probe` 对本机做一次只读检查，仅输出编号、估算值、状态、操作数和计时。`--measure 12` 用临时设置运行 12 秒。Mac 可用 `python3 scripts/profile-mac.py "$app" 18` 采样资源。
-- `check-live.py` 使用临时数据库、真实浮窗和独立的 MCP 客户端验证 6 项并行。`check-load.py` 在临时的 48 项任务和 12,000 条记录上检查读取、预警及文件是否保持不变。两个脚本均可用 `ISLAND_WINE` 指定 Wine 加载程序以检查 Windows EXE，建议使用隔离的 `WINEPREFIX`。
+- `check-hooks.py` 在临时项目中检查配置、命令行、重复安装与移除，以及未授权来源的拒绝行为。Rust 测试覆盖原生事件转换、任务合并和 MCP 协议。
+- `check-live.py` 使用临时数据库、真实浮窗验证 6 项并行和 MCP 访问限制。`check-load.py` 在临时的 48 项任务和 12,000 条记录上检查读取、预警及文件是否保持不变。两个脚本均可用 `ISLAND_WINE` 指定 Wine 加载程序以检查 Windows EXE，建议使用隔离的 `WINEPREFIX`。
+- 在 Windows 上运行 `python -X utf8 scripts/check-release.py --windows-only outputs`，检查 EXE 依赖、图标、版本、清单及 ZIP 文件内容。输出目录可以换成带版本号的路径。
 - 两个平台都打包后，在 Mac 上运行 `python3 scripts/check-release.py` 检查安装包、可执行文件、依赖、签名和压缩包内容。运行 `python3 scripts/bundle-source.py` 生成仅含项目输入和文档的源码压缩包。
 - `check-pacing.py` 在模拟数据库复现第一秒完成 300 个操作、后续持续工作、运行中加入子任务三种情况。可加 `--previous 旧程序路径`，无需打开真实会话。
 - `python3 scripts/check-estimates.py --home "$HOME/.codex" --binary "$app"` 为手动选择的本机回放检查。可选参数 `--previous 旧程序路径` 在同一批临时数据库上运行两个版本。需支持 `octet_length()` 的 Python SQLite 库，脚本只输出汇总。它用已耗时间占比做参照，不能测出真实工作量。
-- 额外的协议验证使用 Node 与 `@modelcontextprotocol/sdk`，示例 token 计数使用 `js-tiktoken`。依赖安装到 `work/` 即可，运行应用不需要这两个包。
+- 额外的本地诊断和 MCP 拒绝测试只使用 Node 内置模块。可选的离线 token 计数脚本只读取合成样例，需要 `js-tiktoken`。应用运行不需要 Node。
 
 ```sh
-npm install --prefix work/test-tools @modelcontextprotocol/sdk@1.32.3 js-tiktoken@1.0.21
-export NODE_PATH="$PWD/work/test-tools/node_modules"
 node scripts/check-mcp.cjs "$app"
-node scripts/token-check.cjs "$app"
+npm install --prefix work/test-tools js-tiktoken@1.0.21
+NODE_PATH="$PWD/work/test-tools/node_modules" node scripts/token-check.cjs
 ```
 
 ## 第三方资源

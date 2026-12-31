@@ -6,7 +6,12 @@ $previousFlags = $env:CARGO_ENCODED_RUSTFLAGS
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
     if (!$previousFlags -and !$env:RUSTFLAGS) {
-        $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/local" + [char]31 + "--remap-path-prefix=$($PWD.Path)=/glance"
+        # Keep the portable ZIP usable without a separate Visual C++ runtime.
+        $env:CARGO_ENCODED_RUSTFLAGS = @(
+            "--remap-path-prefix=$env:USERPROFILE=/local"
+            "--remap-path-prefix=$($PWD.Path)=/glance"
+            "-Ctarget-feature=+crt-static"
+        ) -join [char]31
     }
     $target = "x86_64-pc-windows-msvc"
     cargo test --release --locked --target $target

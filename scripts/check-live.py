@@ -26,16 +26,27 @@ def wait_for(f,limit=4):
 def thread(i):return f"11111111-1111-4111-8111-{i:012}"
 def turn(i):return f"22222222-2222-4222-8222-{i:012}"
 def read(p):
-    return json.loads(p.read_text(encoding='utf-8')) if p.is_file() else None
-def call(env,where):
+    if os.name != 'nt':
+        return json.loads(p.read_bytes()) if p.is_file() else None
+    # The overlay atomically replaces progress.json. A Python open() on
+    # Windows can deny deletion during that move and lose the next snapshot.
+    import _winapi as win
+    try:
+        handle=win.CreateFile(str(p),win.GENERIC_READ,7,0,win.OPEN_EXISTING,0,0) # share read/write/delete
+    except FileNotFoundError:
+        return None
+    try:
+        return json.loads(win.ReadFile(handle,65536)[0])
+    finally:
+        win.CloseHandle(handle)
+def check_denied(env):
     requests=[{"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"2025-11-25"},"id":1},
               {"jsonrpc":"2.0","method":"notifications/initialized"},
-              {"jsonrpc":"2.0","method":"tools/call","id":2,"params":{"name":"progress","arguments":where}}]
-    answer=subprocess.run(command+['--mcp'],input="".join(json.dumps(r)+"\n" for r in requests),
-                          text=True,env=env,check=True,capture_output=True,timeout=8)
-    assert "PRIVATE" not in answer.stdout and "11111111" not in answer.stdout
-    result=json.loads(answer.stdout.splitlines()[-1])['result']
-    return json.loads(result['content'][0]['text'])
+              {"jsonrpc":"2.0","method":"tools/call","id":2,"params":{"name":"progress","arguments":{}}}]
+    stream="".join(json.dumps(r)+"\n" for r in requests).encode()
+    answer=subprocess.run(command+['--mcp'],input=stream,env=env,capture_output=True,timeout=8)
+    assert answer.returncode==2 and answer.stdout==b"",answer.returncode
+    assert b"PRIVATE" not in answer.stderr and b"11111111" not in answer.stderr
 with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
     root=Path(d);home=root/'codex';home.mkdir();profile=root/'ui';profile.mkdir()
     env=dict(os.environ,TMPDIR=d,TMP=native_path(d),TEMP=native_path(d),CODEX_HOME=native_path(home),
@@ -59,13 +70,13 @@ with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
         h.execute("UPDATE thread_turns SET status=? WHERE thread_id=?",(state,thread(i)));h.commit()
     add(0)
     existing=set(profiles(root))
-    p=subprocess.Popen(command+['--measure','25' if wine else '12'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    p=subprocess.Popen(command+['--measure','25' if wine else '12'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     try:
         # --measure always creates a fresh profile under the OS temporary directory.
         snapshot=wait_for(lambda:next((f for f in profiles(root) if f not in existing and read(f)),None),10)
         isolated=dict(env,ISLAND_CONFIG_DIR=native_path(snapshot.parent),CODEX_HOME=native_path(root/'not-the-database'))
         assert read(snapshot)==[["A",1,"run"]]
-        assert call(isolated,{})==read(snapshot)
+        check_denied(isolated)
         assert subprocess.run(command,env=isolated,timeout=4).returncode==0
         times=[]
         for i in range(1,6):
@@ -74,7 +85,8 @@ with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
             times.append(round(1000*(time.perf_counter()-t),1))
         stage(2,"waitingForApproval")
         wait_for(lambda:read(snapshot)[2][2]=="wait")
-        assert call(isolated,{"id":"C"})==[["C",1,"wait"]]
+        assert read(snapshot)[2]==["C",1,"wait"]
+        check_denied(dict(isolated,CLAUDECODE="1"))
         stage(2,"inProgress")
         stamp=(now-55)*1000 # all 300 completions occurred four seconds into B
         for seq in range(1,301):
@@ -110,12 +122,12 @@ with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
                 assert read(snapshot)[5][2]=="run"
         stage(0,'completed');stage(3,'interrupted');stage(4,'failed')
         wait_for(lambda:read(snapshot)[4][2]=="failed")
-        rows=call(isolated,{})
+        rows=read(snapshot)
+        assert all(len(r)==3 for r in rows) and "PRIVATE" not in json.dumps(rows)
         assert rows[0]==["A",100,"done"] and rows[3]==["D",1,"stop"] and rows[4]==["E",1,"failed"]
         assert [r[0] for r in rows if r[1]==100]==['A']
         wait_for(lambda:len(read(snapshot))==3,5)
-        assert [r[0] for r in call(isolated,{})]==["B","C","F"]
-        # Disconnected client has no effect on the foreground work.
+        assert [r[0] for r in read(snapshot)]==["B","C","F"]
         stage(5,"completed")
         wait_for(lambda:read(snapshot)[-1]==["F",100,"done"])
         assert h.execute('SELECT count(*) FROM thread_items').fetchone()[0]==306
@@ -123,9 +135,9 @@ with tempfile.TemporaryDirectory(prefix="glance-live-") as d:
         assert p.returncode==0 and not snapshot.is_file(),err[:200]
         stats=read(root/'profile.json')
         assert stats["focus_samples"]>0 and stats["focus_hits"]==0,stats
-        print(json.dumps(dict(result="pass",test="isolated real-window + SQLite + stdio MCP",
+        print(json.dumps(dict(result="pass",test="isolated real-window + SQLite + MCP access control",
                      tasks=6,burst_commits=30,burst_events=300,burst_percent=first,steps=fractions+[100],attach_ms=times,states=["run","wait","done","stop","failed"],
-                     checks=["one instance","MCP exact snapshot","privacy","stable labels","disconnect","cleanup"],
+                     checks=["one instance","non-Codex MCP denied","Claude Code denied","privacy","stable labels","cleanup"],
                      profile=stats)))
     finally:
         if p.poll() is None:

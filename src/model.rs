@@ -195,8 +195,15 @@ pub struct Task {
     pub project: String,
 }
 impl Task {
+    pub fn provider(&self) -> Option<&'static str> {
+        crate::hooks::provider(&self.id)
+    }
+    pub fn status_only(&self) -> bool {
+        self.provider().is_some() && self.status != Status::Done
+    }
     pub fn estimated(&self) -> bool {
-        self.status != Status::Done
+        !self.status_only()
+            && self.status != Status::Done
             && self.percent > 1
             && self
                 .plan
@@ -221,6 +228,8 @@ impl Task {
                     } else {
                         steps
                     }
+                } else if self.status_only() && self.work == 0 {
+                    self.status.label(lang).into()
                 } else if self.answering {
                     lang.text(Msg::WrappingUp).into()
                 } else if self.work > 0 {

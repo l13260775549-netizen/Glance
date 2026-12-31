@@ -2,6 +2,22 @@
 use crate::i18n::{Language, Msg};
 use crate::{draw, fixture, geometry::*, layout::*, model::*, paint};
 use std::{io, path::Path};
+
+/// Exercise percentage, activity and approval displays without a live client.
+pub fn platform_demo(lang: Language) -> Vec<Task> {
+    let mut tasks = demo_in(3, lang);
+    for (i, source, status) in [(1, "antigravity", Status::Run), (2, "grok", Status::Wait)] {
+        let task = &mut tasks[i];
+        task.id = format!("{source}:demo");
+        task.key = i.to_string();
+        task.title = task.provider().expect("built-in demo provider").into();
+        task.status = status;
+        task.percent = 1;
+        task.quiet_s = 0;
+    }
+    tasks
+}
+
 pub fn samples(folder: &Path, lang: Language) -> io::Result<()> {
     let mut fonts = draw::Text::default();
     let mut count = 0;
@@ -15,6 +31,8 @@ pub fn samples(folder: &Path, lang: Language) -> io::Result<()> {
             ("hover", 0, Page::Mini, false, 100),
             ("one", 1, Page::Mini, false, 100),
             ("three", 3, Page::Mini, false, 100),
+            ("platforms", 3, Page::Mini, false, 100),
+            ("platforms-list", 3, Page::List, false, 100),
             ("six", 6, Page::Mini, false, 100),
             ("list", 6, Page::List, false, 100),
             ("long", 3, Page::List, false, 100),
@@ -32,7 +50,11 @@ pub fn samples(folder: &Path, lang: Language) -> io::Result<()> {
         ] {
             let mut v = View {
                 appearance,
-                tasks: demo_in(n, lang),
+                tasks: if matches!(name, "platforms" | "platforms-list") {
+                    platform_demo(lang)
+                } else {
+                    demo_in(n, lang)
+                },
                 system_language: lang,
                 page,
                 hover: name == "hover",

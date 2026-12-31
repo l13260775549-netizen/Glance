@@ -11,6 +11,7 @@ mod draw;
 mod estimate;
 mod fixture;
 mod geometry;
+mod hooks;
 mod i18n;
 #[cfg(target_os = "macos")]
 mod kqueue;
@@ -68,6 +69,26 @@ fn launch(mode: desktop::Mode) -> std::io::Result<()> {
 }
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    let option = args.get(1).map(String::as_str);
+    if option == Some("--hook") {
+        if let Err(e) = hooks::run(&args) {
+            eprintln!("Glance: {e}");
+            std::process::exit(2);
+        }
+        return;
+    }
+    if option == Some("--mcp") {
+        if !hooks::origin::codex_mcp() {
+            eprintln!("Glance MCP requires a direct Codex client.");
+            std::process::exit(2);
+        }
+        let _ = mcp::serve(std::io::stdin().lock(), std::io::stdout().lock());
+        return;
+    }
+    if hooks::origin::disallowed() {
+        eprintln!("Glance does not support Claude Code.");
+        std::process::exit(2);
+    }
     // Override the UI language only for isolated demos, renders and smoke tests.
     let preview_language = || {
         args.iter().position(|a| a == "--lang").map(|i| {
@@ -79,7 +100,15 @@ fn main() {
                 })
         })
     };
-    match args.get(1).map(String::as_str) {
+    match option {
+        Some("--version" | "-V") => println!("Glance {}", env!("CARGO_PKG_VERSION")),
+        Some("--hooks-config" | "--install-hooks" | "--remove-hooks") => {
+            if let Err(e) = hooks::configure(&args) {
+                eprintln!("Glance: {e}");
+                std::process::exit(2)
+            }
+        }
+        Some("--demo-platforms") => launch(desktop::Mode::Platforms(preview_language())).unwrap(),
         Some("--render") => diagnostic::samples(
             std::path::Path::new(&args[2]),
             preview_language().unwrap_or_else(platform::system_language),
@@ -92,9 +121,6 @@ fn main() {
                 .clamp(1, 500),
         ),
         Some("--mcp-config") => print!("{}", mcp::snippet(&std::env::current_exe().unwrap())),
-        Some("--mcp") => {
-            let _ = mcp::serve(std::io::stdin().lock(), std::io::stdout().lock());
-        }
         Some("--native-bench") => diagnostic::native_benchmark(
             platform::Host::new(platform::system_language()),
             args.get(2)

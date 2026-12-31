@@ -2,29 +2,57 @@
   <img src="assets/glance-badge.png" width="88" height="88" alt="A tiny pixel kitten looking up at a star">
 </p>
 <h1 align="center">Glance · 余光</h1>
-<p align="center"><strong>Keep an eye on Codex while you work.</strong></p>
+<p align="center"><strong>Keep an eye on your coding agents while you work.</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/Guide-en.md">User guide</a> · <a href="docs/Guide-ja.md">日本語</a> · <a href="docs/Guide-de.md">Deutsch</a></p>
 
-Glance is a small Rust desktop overlay for macOS and Windows. It follows the Codex tasks running on your computer, shows a separate progress bar for each one and flags the tasks that need attention. Click a task to return to its conversation.
+Glance is a small Rust desktop overlay for macOS and Windows. The **0.4.0 preview** brings Codex, Google Antigravity and Grok Build tasks together in one capsule. See which tasks are running, waiting for you or finished.
 
-Open Glance while Codex is working. There's no setup for everyday use. Refreshes happen locally, require no API key and use no model tokens.
+Glance refreshes locally without calling a model, using an API key or spending extra model tokens. Your coding clients' own subscriptions and usage charges still apply.
 
 <p align="center"><img src="docs/media/demo-en.gif" width="700" alt="Three parallel tasks, one stalled at 42%, and a completion alert with two tasks still visible"></p>
 
-This 12-second walkthrough uses the app's renderer, synthetic tasks and compressed timing. Percentages are estimates from local records. Only a successful end to the main turn produces **100%**.
+This 12-second walkthrough uses the app's renderer, simulated Codex tasks and compressed timing. Only confirmed success of the main turn produces **100%**.
 
-## Get the 0.3.2 preview
+## Try 0.4.0
 
-| System | Download | Start |
+[Download the Windows x64 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.0/Glance-Windows-x64.zip) · [Notes and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.0) · [Build from source](docs/Development.md)
+
+Extract the whole ZIP to a permanent folder, exit any previous version and open `Glance.exe`. This unsigned Windows build fixes gray corners on Windows 11. The macOS version is available as source only for this preview. Run `.\Glance.exe --demo-platforms --lang en` to see sample tasks without accounts or subscriptions.
+
+<p align="center">
+  <img src="docs/media/platforms-en.png" width="630" alt="Sample tasks with Codex at 76%, Antigravity running and Grok waiting for input">
+</p>
+
+| Client | Setup | Clicking a task |
 | --- | --- | --- |
-| macOS 12+, Apple silicon or Intel | [Universal ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-macOS-Universal.zip) | Unzip, move `Glance.app` to Applications and open it. |
-| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-Windows-x64.zip) | Extract the whole ZIP into a permanent folder and open `Glance.exe`. |
+| Codex | Start Glance for automatic read-only discovery of local records | Opens the conversation through the registered `codex://` handler |
+| Google Antigravity | Install the `antigravity` project hooks | Opens the local task list |
+| Grok Build terminal | Install the `grok` project hooks | Opens the local task list |
+| Grok Build Agents Window | Install the `grok-desktop` project hooks | Opens the local task list |
 
-The Mac app is ad hoc signed and has no Apple notarization. The Windows build is unsigned. Your OS may warn or block launch. Check the [release and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2) or [build from source](docs/Development.md).
+Antigravity and Grok Build support is **experimental**. We tested simulated events and have yet to test with live accounts. The overlay shows the current state and, when available, a count of completed actions in the list. It omits percentages when the client supplies no reliable measure of progress.
 
-**Windows 11 corner fix.** If grey corners appear outside the capsule, [build from `main`](docs/Development.md#windows-x64). The fix was tested on Windows 11 and is pending inclusion in a release. The 0.3.2 ZIP above predates it.
+### Enable hooks for a project
 
-## A day with Glance
+Preview the configuration before installing it. Replace the example workspace with your project folder. For Grok Build, replace `antigravity` with the matching identifier from the table.
+
+On Windows, open PowerShell in the folder containing `Glance.exe`.
+
+```powershell
+.\Glance.exe --hooks-config antigravity | Out-Host
+.\Glance.exe --install-hooks antigravity 'D:\Projects\MyApp' | Out-Host
+```
+
+On macOS, run this in Terminal after moving Glance to Applications.
+
+```sh
+/Applications/Glance.app/Contents/MacOS/Glance --hooks-config antigravity
+/Applications/Glance.app/Contents/MacOS/Glance --install-hooks antigravity "$HOME/Projects/MyApp"
+```
+
+Hooks run local commands. Enable them only in trusted projects and review the executable path in any client trust prompt. The configuration includes a local path, so check changes before committing your project. Open Glance, reload hooks as required by your client and start a new task. To uninstall, substitute `--remove-hooks` for `--install-hooks` with the same client and folder. [Detailed instructions in Chinese](docs/使用说明.md)
+
+## A day with Codex
 
 1. **Start a refactor.** Glance finds tasks already running and follows new ones. A small capsule expands when you hover over it. Open the list to see what each estimate is based on.
 2. **Run two more jobs.** Leave the login page refactor in the background, fix a payment API and export some icons. The three indicators keep their order. With more tasks, click **+N**, scroll and press Esc to collapse.
@@ -33,21 +61,7 @@ The Mac app is ad hoc signed and has no Apple notarization. The Windows build is
 
 <p align="center"><img src="docs/media/windows-en.png" width="390" alt="English task list with per-task estimates, the reason for a stall and a waiting item"></p>
 
-### Try it without a real conversation
-
-From Terminal on a Mac with Glance in Applications, run the following command.
-
-```sh
-/Applications/Glance.app/Contents/MacOS/Glance --demo 6 --lang en
-```
-
-From PowerShell in the extracted Windows folder, run the following command.
-
-```powershell
-.\Glance.exe --demo 6 --lang en
-```
-
-Click **+N** to see all six sample tasks. Demo mode uses a separate profile, skips real conversation links and leaves login items alone. Right-click to quit.
+Run `Glance --demo 6 --lang en` and click **+N** to see six sample tasks. Demo mode uses a separate profile, skips real conversation links and leaves login items alone. Right-click to quit.
 
 ## Make it yours
 
@@ -56,21 +70,34 @@ Click **+N** to see all six sample tasks. Demo mode uses a separate profile, ski
 - Click the kitten to choose, paste or drop your own picture. Glance keeps a thumbnail on your computer. Switch between Simplified Chinese, English, Japanese and German without restarting.
 - Start manually, launch at login or follow the Codex desktop app. Manual or login mode works best for terminal-only setups.
 
-## Where the numbers come from
+## Where Codex percentages come from
 
 Glance watches local Codex file changes. It reads task indexes and relevant session events in read-only mode. Completing two steps in a four-step plan shows 50%. Completing all steps holds the display at 99% until the turn succeeds. Without a plan, Glance uses local activity and timings from prior turns in the same conversation. It cannot know how much future work is left. A missing record, format change or cloud-only task can leave gaps.
 
 The overlay pauses on a confirmed input request and dims when sync is lost. Cancellation and failure have separate outcomes. Project names and titles can appear on screen, so check what is visible before screen sharing.
 
-## Optional MCP
+## Privacy and optional MCP
 
-Regular updates work without MCP. To let a compatible local client request progress, select **Copy MCP config** from the menu bar or system tray. Glance exposes a single read-only stdio tool, `progress`. Request all tasks with `{}` or one with `{"id":"B"}`.
+Regular updates do not require MCP. Glance opens no network port and uploads no records. Run `Glance --mcp-config` to generate configuration for Codex. Only Codex may launch `Glance --mcp` directly. The generic menu and tray command for copying configuration has been removed. The read-only stdio tool `progress` returns only Codex tasks. Request all of them with `{}` or one with `{"id":"B"}`.
 
 ```json
 [["A",76,"run"],["B",42,"stuck"]]
 ```
 
-Each row contains a temporary label, percentage and state. Replies omit conversation IDs, paths, messages and titles. Tool registration and explicit calls may consume tokens. Glance opens no network port. A remote chat without a local bridge cannot call the stdio process. [Setup and status codes](docs/Guide-en.md)
+Each row contains a temporary label, percentage and state. Replies omit conversation IDs, paths, messages and titles. Tool registration and explicit calls may consume tokens. [Setup and status codes](docs/Guide-en.md)
+
+Official builds reject Claude Code as a client, regardless of which model it uses. The extension point for Chinese model clients is reserved for future development. Those integrations are disabled in 0.4.0.
+
+## Older downloads · 0.3.2
+
+These Codex-only preview builds predate the new client integrations, access restrictions and Windows corner fix.
+
+| System | 0.3.2 download | Start |
+| --- | --- | --- |
+| macOS 12+, Apple silicon or Intel | [Universal ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-macOS-Universal.zip) | Unzip, move `Glance.app` to Applications and open it. |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-Windows-x64.zip) | Extract the whole ZIP into a permanent folder and open `Glance.exe`. |
+
+The Mac app is ad hoc signed and has no Apple notarization. The Windows build is unsigned. Check the [release and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2).
 
 ## Build and contribute
 

@@ -65,7 +65,6 @@ pub enum Command {
     None,
     Open(String),
     Clip(String),
-    CopyConfig,
     Choose,
     Paste,
     Exit,
@@ -179,6 +178,9 @@ impl Desk {
         if self.preview {
             let lang = self.v.lang();
             for (i, task) in self.v.tasks.iter_mut().enumerate() {
+                if task.provider().is_some() {
+                    continue;
+                }
                 task.title = lang.text(DEMO_TITLES[i % DEMO_TITLES.len()]).into();
             }
         }
@@ -221,7 +223,11 @@ impl Desk {
         let mut transitions = std::mem::take(&mut self.transitions);
         let shown = std::mem::take(&mut self.v.displayed);
         for t in &self.v.tasks {
-            if reduced || !event.online || !matches!(t.status, Status::Run | Status::Done) {
+            if t.provider().is_some()
+                || reduced
+                || !event.online
+                || !matches!(t.status, Status::Run | Status::Done)
+            {
                 continue;
             }
             let Some(old) = previous.iter().find(|p| p.id == t.id && p.turn == t.turn) else {
@@ -365,7 +371,6 @@ impl Desk {
                     }
                 }
             }
-            Action::McpConfig => command = Command::CopyConfig,
             Action::Copy if !self.v.url.is_empty() => command = Command::Clip(self.v.url.clone()),
             _ => {}
         }
@@ -661,6 +666,7 @@ pub enum Mode {
     Real,
     Measure(u64),
     Demo(usize, Option<Language>),
+    Platforms(Option<Language>),
     Smoke(Option<Language>),
 }
 fn artificial(tasks: Vec<Task>) -> Update {
@@ -677,11 +683,6 @@ fn dispatch(desk: &mut Desk, host: &mut impl Native, cmd: Command) -> bool {
                 desk.v.url = url;
                 desk.page(Page::Link)
             }
-        }
-        Command::CopyConfig => {
-            let ok = std::env::current_exe().is_ok_and(|exe| host.copy(&crate::mcp::snippet(&exe)));
-            desk.page(Page::Settings);
-            desk.v.note = Some(if ok { Msg::Copied } else { Msg::CopyFailed });
         }
         Command::Clip(url) => {
             if host.copy(&url) {
@@ -760,7 +761,7 @@ fn smoke_step(desk: &mut Desk, step: usize, t: Ms) {
     desk.dirty = true
 }
 pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) -> io::Result<()> {
-    let demo_mode = matches!(mode, Mode::Smoke(_) | Mode::Demo(..));
+    let demo_mode = matches!(mode, Mode::Smoke(_) | Mode::Demo(..) | Mode::Platforms(_));
     let smoke = matches!(mode, Mode::Smoke(_));
     let mut desk = Desk::new(dir.clone(), demo_mode, host.screens());
     // Only repair a previously enabled login item in a normal, primary
@@ -774,15 +775,23 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
     }
     desk.v.native_blur = host.native_blur();
     desk.set_system_language(system);
-    if let Mode::Demo(_, Some(lang)) | Mode::Smoke(Some(lang)) = mode {
+    if let Mode::Demo(_, Some(lang)) | Mode::Smoke(Some(lang)) | Mode::Platforms(Some(lang)) = mode
+    {
         // Diagnostic modes always use a disposable profile.
         desk.exec(Action::Language(Some(lang)));
     }
     let mut current = system;
     let mut snapshot = (!demo_mode).then(|| Snapshot::new(&dir));
-    let watcher = (!demo_mode).then(|| Watch::start(source::home(), host.wake()));
+    let watcher =
+        (!demo_mode).then(|| Watch::with_profile(source::home(), Some(dir.clone()), host.wake()));
     if let Mode::Demo(n, _) = mode {
         desk.update(artificial(demo_in(n, desk.v.lang())), 0)
+    }
+    if matches!(mode, Mode::Platforms(_)) {
+        desk.update(
+            artificial(crate::diagnostic::platform_demo(desk.v.lang())),
+            0,
+        )
     }
     let start = Instant::now();
     let mut check = -1;
@@ -868,7 +877,10 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
             due = t + if step == 11 { 900 } else { 520 };
         }
         let show = (received || t >= 180)
-            && (codex || desk.v.page != Page::Mini || desk.v.cfg.launch != Launch::Follow);
+            && (codex
+                || desk.v.tasks.iter().any(|t| t.provider().is_some())
+                || desk.v.page != Page::Mini
+                || desk.v.cfg.launch != Launch::Follow);
         if show != visible {
             visible = show;
             desk.dirty = true;

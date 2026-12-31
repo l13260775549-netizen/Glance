@@ -1,14 +1,45 @@
-# Glance 0.3.2
+# Glance 0.4.0
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
-Open Glance and use Codex as usual. Glance picks up active tasks from local records. Normal updates never send a chat message or call a model. MCP is optional.
+Open Glance and use Codex as usual. Glance reads local Codex records in read-only mode. The floating window and its hooks require no API key and make no extra AI calls. Your client's normal usage limits and charges still apply. Claude Code is excluded.
 
-## New icon and updates
+## Connect Antigravity or Grok Build to one project
 
-Look for the pixel kitten watching a star in your menu bar or system tray. If you chose a personal picture, the window keeps using it.
+Choose the client you use. Set `client` and the project root in the example for your system. The preview prints the proposed configuration. The install command adds Glance hooks to that project only. Keep Glance running, then reopen the project and start a new task.
 
-Updating 0.3.1? Quit Glance, replace it in the same location and reopen it. Your language, position, picture and launch setting stay in place. Leave Codex running. The Codex Island migration below is for earlier versions.
+| Client | Value | Project file |
+| --- | --- | --- |
+| Antigravity App, IDE or CLI | `antigravity` | `.agents/hooks.json` |
+| Grok Build Terminal UI | `grok` | `.grok/hooks/glance.json` |
+| Grok Build Agents Window | `grok-desktop` | `.cursor/hooks.json` |
+
+**Windows · PowerShell** — Run from the folder containing `Glance.exe`.
+
+```powershell
+$client = 'antigravity'
+$project = 'C:\Work\My Project'
+.\Glance.exe --hooks-config $client | Out-String
+.\Glance.exe --install-hooks $client $project | Out-String
+```
+
+To disconnect that client later, run `.\Glance.exe --remove-hooks $client $project | Out-String` with the same values.
+
+**macOS · Terminal**
+
+```sh
+glance=/Applications/Glance.app/Contents/MacOS/Glance
+client=antigravity
+project="$HOME/Work/My Project"
+"$glance" --hooks-config "$client"
+"$glance" --install-hooks "$client" "$project"
+```
+
+To disconnect later, run `"$glance" --remove-hooks "$client" "$project"` with the same values.
+
+- Only enable hooks in projects you trust. Review existing hook commands first. Antigravity may require workspace trust. Grok Terminal UI requires project trust via `/hooks-trust`. The generated Grok commands use the default PowerShell on Windows and `sh` on macOS. A custom `GROK_SHELL` may require different quoting.
+- Keep the generated entries local. They contain the absolute path to Glance, and sharing them could cause commands to run on other machines. Remove hooks before moving Glance, then reinstall them from the new location.
+- Glance uses event metadata to track new activity. It does not retain prompt text or tool output, approve tool calls or submit messages. Hooks are experimental. Task details depend on the events the client supplies.
 
 ## Change the language
 
@@ -26,12 +57,12 @@ Updating 0.3.1? Quit Glance, replace it in the same location and reopen it. Your
 
 ## Read progress
 
-Hover over the window or click the arrow to see individual tasks. Click a task name, bar or percentage to open its chat. The app passes a validated chat ID without sending a message. If the link cannot open, choose **Copy link**. Press Esc or click outside to collapse the list.
+Hover over the window or click the arrow to see individual tasks. For Codex tasks, click the name, bar or percentage to open the chat. Glance passes a validated chat ID without sending a message. If the link cannot open, choose **Copy link**. Return to Antigravity and Grok tasks in their own clients. Press Esc or click outside to collapse the list.
 
 | Display | Meaning |
 | --- | --- |
 | Small capsule | Idle. Hover to expand. |
-| Teal bar | Running. Each task starts at 1%. |
+| Teal bar | A Codex task is running. It starts at 1%. |
 | 50% and “2/4 steps done” | Two of four planned steps have finished. |
 | “6 actions completed” | The app estimates progress from recorded activity and past durations. |
 | 99% | The plan can be complete while the main task is still running. |
@@ -40,7 +71,7 @@ Hover over the window or click the arrow to see individual tasks. Click a task n
 | Gray | Sync is pending, or the task stopped. The last known value is kept. |
 | Green check and 100% | The main task completed successfully. The banner closes after about three seconds. |
 
-Each task has its own bar. **+N** expands the remaining tasks. The red and amber counts flag hidden alerts and requests for input. Scroll for more rows. A completed task moves to the top briefly while other tasks keep updating.
+Antigravity and Grok show status and available action counts during a task. Glance shows 100% only after a confirmed success. Click their compact tiles to see local details. **+N** expands the remaining tasks. The red and amber counts flag hidden alerts and requests for input. Scroll for more rows. A completed task moves to the top briefly while other tasks keep updating.
 
 When a plan grows, the remaining percentage is shared among the remaining steps. Without a plan, bursts of activity count as a group. Time alone never increases the percentage. Short tasks may jump to the final animation. A finished tool or subtask alone cannot trigger 100%. The percentage cannot tell you how much time is left.
 
@@ -56,13 +87,13 @@ Drag the window. It turns horizontal at the top and bottom, vertical at the side
 
 ## Launch options
 
-**Manually** removes the login entry. **At login** starts Glance at your next sign-in. **With Codex** starts a background instance at sign-in and shows the window while the supported Codex or ChatGPT desktop app is running. If you quit that instance, reopen it to resume detection. For terminal-only use, choose **Manually** or **At login**. After moving the app, set the launch option again. Before uninstalling, select **Manually** and quit.
+**Manually** removes the login entry. **At login** starts Glance at your next sign-in. **With Codex** starts a background instance at sign-in and shows the window while the supported Codex or ChatGPT desktop app is running or a task from a hook is visible. If you quit that instance, reopen it to resume detection. For terminal-only use, choose **Manually** or **At login**. After moving the app, set the launch option again. Before uninstalling, remove project hooks, select **Manually** and quit.
 
 ## Optional MCP access
 
-In the Mac menu bar or the Windows tray menu, choose **Copy MCP Configuration**. You can also run the executable with `--mcp-config`. Add or update the copied section in your local stdio client's Codex configuration at `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Reload the configuration after current work finishes if your client requires it.
+MCP is optional and restricted to Codex. Run Glance with `--mcp-config` to print the configuration. There is no tray or menu bar copy command in 0.4.0. Add or update the section in `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Only Codex can launch Glance directly with `--mcp`. Antigravity and Grok tasks stay out of MCP results.
 
-The only tool, `progress`, accepts `{}` for all tasks or `{"id":"B"}` for one. A typical result is `[["A",76,"run"],["B",42,"stuck"]]`. It contains only temporary labels, percentages and status codes. The codes stay the same across languages. No title, path, chat ID or message is included. Tool registration and explicit calls can cost tokens. The floating window makes no such calls. There is no network listener.
+The only tool, `progress`, accepts `{}` for all Codex tasks or `{"id":"B"}` for one. A typical result is `[["A",76,"run"],["B",42,"stuck"]]`. It contains only temporary labels, percentages and status codes. The codes stay the same across languages. No title, path, chat ID or message is included. Tool registration and explicit calls can cost tokens. The floating window makes no such calls. There is no network listener.
 
 ## Missing tasks and local data
 

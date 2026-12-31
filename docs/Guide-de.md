@@ -1,14 +1,45 @@
-# Glance 0.3.2
+# Glance 0.4.0
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
-Öffne Glance und arbeite wie gewohnt mit Codex. Die Anzeige erkennt auch Aufgaben, die bereits laufen. Sie liest lokale Einträge, sendet keine Chatnachrichten und ruft für die Aktualisierung kein KI-Modell auf. MCP ist optional.
+Öffne Glance und arbeite wie gewohnt mit Codex. Glance hat nur Lesezugriff auf die lokalen Codex-Daten. Die Anzeige und die Hooks benötigen keinen API-Schlüssel und führen keine zusätzlichen KI-Aufrufe aus. Es gelten weiterhin die normalen Preise und Nutzungslimits deines Clients. Verbindungen von Claude Code werden abgelehnt.
 
-## Neues Symbol und Aktualisierung
+## Antigravity oder Grok Build für ein Projekt einrichten
 
-Das Pixelkätzchen mit dem Stern befindet sich in der Menüleiste oder im Infobereich. Ein eigenes Profilbild bleibt im schwebenden Fenster sichtbar.
+Wähle deinen Client aus der Tabelle. Passe im Beispiel für dein System den Wert von `client` und den Pfad zum Projektordner an. Mit `--hooks-config` siehst du die vorgeschlagene Konfiguration. Mit `--install-hooks` fügst du die Hooks nur in diesem Projekt hinzu. Lass Glance laufen, öffne das Projekt erneut und starte eine neue Aufgabe.
 
-Für ein Update von 0.3.1 beenden Sie Glance, ersetzen die App am selben Ort und starten sie erneut. Ihre Einstellungen und Ihr Bild bleiben erhalten. Codex kann weiterlaufen. Die Hinweise zu Codex Island weiter unten gelten für ältere Versionen.
+| Client | Wert | Datei im Projekt |
+| --- | --- | --- |
+| Antigravity App, IDE oder CLI | `antigravity` | `.agents/hooks.json` |
+| Grok Build Terminal UI | `grok` | `.grok/hooks/glance.json` |
+| Grok Build Agents Window | `grok-desktop` | `.cursor/hooks.json` |
+
+**Windows · PowerShell** — Führe die Befehle im Ordner mit `Glance.exe` aus.
+
+```powershell
+$client = 'antigravity'
+$project = 'C:\Work\My Project'
+.\Glance.exe --hooks-config $client | Out-String
+.\Glance.exe --install-hooks $client $project | Out-String
+```
+
+Um die Verbindung später zu entfernen, führe `.\Glance.exe --remove-hooks $client $project | Out-String` mit denselben Werten aus.
+
+**macOS · Terminal**
+
+```sh
+glance=/Applications/Glance.app/Contents/MacOS/Glance
+client=antigravity
+project="$HOME/Work/My Project"
+"$glance" --hooks-config "$client"
+"$glance" --install-hooks "$client" "$project"
+```
+
+Zum Entfernen verwende `"$glance" --remove-hooks "$client" "$project"` mit denselben Werten.
+
+- Aktiviere Hooks nur in vertrauenswürdigen Projekten und prüfe zuerst die bereits eingetragenen Befehle. Antigravity kann eine Bestätigung für den Arbeitsbereich verlangen. In Grok Terminal UI musst du das Projekt über `/hooks-trust` freigeben. Die Grok-Befehle setzen unter Windows die standardmäßige PowerShell und unter macOS `sh` voraus. Bei einer anderen `GROK_SHELL` musst du eventuell die Anführungszeichen anpassen.
+- Die Einträge enthalten den absoluten Pfad zu Glance. Übernimm sie nicht ins Repository, da die Befehle sonst auch auf anderen Rechnern laufen könnten. Entferne die Hooks vor dem Verschieben von Glance und richte sie am neuen Ort erneut ein.
+- Die Hooks sind experimentell. Die Anzeige hängt von den Ereignissen des jeweiligen Clients ab. Glance wertet nur deren Metadaten aus und speichert weder Eingabetexte noch Werkzeugausgaben. Es genehmigt keine Werkzeugaufrufe und sendet keine Nachrichten.
 
 ## Auf Deutsch umstellen
 
@@ -26,12 +57,12 @@ Die Voreinstellung **System** verwendet die erste unterstützte Sprache aus dein
 
 ## Fortschritt verstehen
 
-Bewege den Mauszeiger über das Fenster oder klicke auf den Pfeil, um die Liste zu öffnen. Klicke auf den Namen, den Balken oder die Prozentzahl einer Aufgabe, um zum zugehörigen Chat zu wechseln. Die App übergibt dafür nur eine geprüfte Chat-ID. Falls sich der Chat nicht öffnen lässt, wähle **Link kopieren**. Mit Esc oder einem Klick außerhalb der Liste klappst du sie wieder ein.
+Bewege den Mauszeiger über das Fenster oder klicke auf den Pfeil, um die Liste zu öffnen. Klicke auf den Namen, den Balken oder die Prozentzahl einer Codex-Aufgabe, um zum zugehörigen Chat zu wechseln. Die App übergibt dafür nur eine geprüfte Chat-ID. Falls sich der Chat nicht öffnen lässt, wähle **Link kopieren**. Öffne Aufgaben von Antigravity und Grok im jeweiligen Client. Mit Esc oder einem Klick außerhalb der Liste klappst du sie wieder ein.
 
 | Anzeige | Bedeutung |
 | --- | --- |
 | Kleine Kapsel | Bereit. Das Fenster vergrößert sich, wenn du den Mauszeiger darüber bewegst. |
-| Türkiser Balken | Die Aufgabe läuft. Sie beginnt bei 1%. |
+| Türkiser Balken | Eine Codex-Aufgabe läuft. Sie beginnt bei 1 %. |
 | 50% und „2/4 Schritte fertig“ | Zwei von vier geplanten Schritten sind erledigt. |
 | „6 Aktionen ausgeführt“ | Die App schätzt den Fortschritt anhand der erfassten Aktionen und bisheriger Laufzeiten. |
 | 99% und „Warte auf Abschluss“ | Alle Schritte sind erledigt. Der Abschluss der Hauptaufgabe steht noch aus. |
@@ -40,7 +71,7 @@ Bewege den Mauszeiger über das Fenster oder klicke auf den Pfeil, um die Liste 
 | Grau | Die App wartet auf Daten oder die Aufgabe wurde gestoppt. Der letzte Wert bleibt erhalten. |
 | Grüner Haken und 100% | Die Hauptaufgabe wurde erfolgreich abgeschlossen. Die Meldung verschwindet nach rund drei Sekunden. |
 
-Jede Aufgabe hat ihren eigenen Balken. **+N** öffnet die übrigen Aufgaben. Rote und gelbe Zahlen zeigen ausgeblendete Warnungen und ausstehende Eingaben an. Weitere Einträge erreichst du durch Scrollen. Abgeschlossene Aufgaben erscheinen kurz ganz oben, während die übrigen weiterlaufen.
+Für Antigravity und Grok siehst du den Status und die Zahl der erfassten Aktionen. Erst bei bestätigtem Erfolg erscheint 100 %. Klicke in der kompakten Ansicht auf eine solche Aufgabe, um die Details in Glance zu sehen. **+N** öffnet die übrigen Aufgaben. Rote und gelbe Zahlen zeigen ausgeblendete Warnungen und ausstehende Eingaben an. Weitere Einträge erreichst du durch Scrollen. Abgeschlossene Aufgaben erscheinen kurz ganz oben, während die übrigen weiterlaufen.
 
 Wenn neue Schritte hinzukommen, verteilt die App die verbleibenden Prozentpunkte auf die offenen Schritte. Ohne Plan fasst sie schnell aufeinanderfolgende Aktionen zusammen. Der Zeitablauf allein erhöht die Anzeige nicht. Kurze Aufgaben können direkt zur Abschlussanimation wechseln. 100% erscheint erst, wenn die gesamte Hauptaufgabe erfolgreich beendet wurde. Aus dem Wert lässt sich keine verlässliche Restzeit ableiten.
 
@@ -56,13 +87,13 @@ Ziehe das Fenster an die gewünschte Stelle. Oben und unten ordnet es die Balken
 
 ## Startverhalten
 
-**Manuell** entfernt den Autostarteintrag. **Bei Anmeldung** öffnet die App ab der nächsten Anmeldung automatisch. **Mit Codex** startet bei der Anmeldung einen Hintergrundprozess. Das Fenster erscheint, sobald die unterstützte Desktop-App von Codex oder ChatGPT läuft. Wenn du Glance beendest, öffne die App erneut, um die Erkennung fortzusetzen. Im reinen Terminalbetrieb eignen sich **Manuell** und **Bei Anmeldung**. Wähle die Startoption nach einem Umzug der App erneut. Vor dem Löschen wählst du **Manuell** und beendest die App.
+**Manuell** entfernt den Autostarteintrag. **Bei Anmeldung** öffnet die App ab der nächsten Anmeldung automatisch. **Mit Codex** startet bei der Anmeldung einen Hintergrundprozess. Das Fenster erscheint, wenn die unterstützte Desktop-App von Codex oder ChatGPT läuft oder eine über Hooks erfasste Aufgabe vorliegt. Wenn du Glance beendest, öffne die App erneut, um die Erkennung fortzusetzen. Im reinen Terminalbetrieb eignen sich **Manuell** und **Bei Anmeldung**. Wähle die Startoption nach einem Umzug der App erneut. Entferne vor der Deinstallation die Hooks in deinen Projekten, wähle **Manuell** und beende die App.
 
 ## Optionaler Zugriff über MCP
 
-Wähle in der Mac-Menüleiste oder im Windows-Infobereich **MCP-Konfiguration kopieren**. Alternativ kannst du die ausführbare Datei mit `--mcp-config` starten. Füge den Abschnitt für einen lokalen stdio-Client in `~/.codex/config.toml` oder `%USERPROFILE%\.codex\config.toml` ein. Ersetze einen vorhandenen gleichnamigen Abschnitt. Wenn du `CODEX_HOME` gesetzt hast, nutze diesen Ordner. Falls dein Client die Konfiguration neu laden muss, warte das Ende der aktuellen Aufgabe ab.
+MCP ist optional und nur für Codex verfügbar. Starte Glance mit `--mcp-config`, um die Konfiguration auszugeben. In 0.4.0 entfällt der Kopierbefehl in der Menüleiste und im Infobereich. Füge den Abschnitt in `~/.codex/config.toml` oder `%USERPROFILE%\.codex\config.toml` ein. Ersetze einen vorhandenen gleichnamigen Abschnitt. Wenn du `CODEX_HOME` gesetzt hast, nutze diesen Ordner. Der Zugriff über `--mcp` funktioniert nur, wenn Codex Glance direkt startet. Ergebnisse über MCP enthalten keine Aufgaben aus Antigravity oder Grok.
 
-Das einzige Werkzeug `progress` gibt mit `{}` alle Aufgaben und mit `{"id":"B"}` nur B zurück. Eine typische Antwort ist `[["A",76,"run"],["B",42,"stuck"]]`. Sie enthält nur vorläufige Kennungen, Prozentwerte und sprachunabhängige Statuscodes. Titel, Pfade, Chat-IDs und Nachrichten werden nicht übertragen. Das Einbinden und gezielte Aufrufen des Werkzeugs kann Tokens kosten. Die laufende Anzeige benötigt keine Aufrufe. Die App öffnet keinen Netzwerkport.
+Das einzige Werkzeug `progress` gibt mit `{}` alle Codex-Aufgaben und mit `{"id":"B"}` nur B zurück. Eine typische Antwort ist `[["A",76,"run"],["B",42,"stuck"]]`. Sie enthält nur vorläufige Kennungen, Prozentwerte und sprachunabhängige Statuscodes. Titel, Pfade, Chat-IDs und Nachrichten werden nicht übertragen. Das Einbinden und gezielte Aufrufen des Werkzeugs kann Tokens kosten. Die laufende Anzeige benötigt keine Aufrufe. Die App öffnet keinen Netzwerkport.
 
 ## Fehlende Aufgaben und lokale Daten
 
@@ -72,7 +103,7 @@ Einstellungen und Profilbild liegen auf dem Mac unter `~/Library/Application Sup
 
 ## Sechs Beispielaufgaben ausprobieren
 
-Die folgenden Befehle öffnen ein separates Demofenster. Klicken Sie auf **+N**, scrollen Sie durch die Liste und drücken Sie Esc. Ziehen Sie das Fenster an den seitlichen Bildschirmrand. Die Demo öffnet keine echten Chats und ändert keine Anmeldeobjekte. Zum Beenden klicken Sie mit der rechten Maustaste auf das Fenster.
+Die folgenden Befehle öffnen ein separates Demofenster. Klicke auf **+N**, scrolle durch die Liste und drücke Esc. Ziehe das Fenster an den seitlichen Bildschirmrand. Die Demo öffnet keine echten Chats und ändert keine Anmeldeobjekte. Zum Beenden klicke mit der rechten Maustaste auf das Fenster.
 
 **macOS · Terminal**
 

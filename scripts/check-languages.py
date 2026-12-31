@@ -17,7 +17,7 @@ binary = args.binary.resolve(strict=True)
 wine = os.environ.get("ISLAND_WINE") if binary.suffix.lower() == ".exe" else None
 command = ([wine] if wine else []) + [str(binary)]
 locales = ("zh", "en", "ja", "de")
-views = ("idle", "hover", "one", "three", "six", "vertical", "list", "long", "small",
+views = ("idle", "hover", "one", "three", "platforms", "platforms-list", "six", "vertical", "list", "long", "small",
          "large", "finishing", "done", "mixed", "many", "settings", "avatar", "offline", "link")
 
 

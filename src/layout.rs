@@ -42,7 +42,6 @@ pub enum Action {
     Quit,
     Jump(String, String),
     Copy,
-    McpConfig,
 }
 impl Action {
     pub fn from_menu(tag: isize) -> Option<Self> {
@@ -54,7 +53,6 @@ impl Action {
             5 => Self::Position,
             6 => Self::Avatar,
             7 => Self::Quit,
-            8 => Self::McpConfig,
             _ => return None,
         })
     }
@@ -153,8 +151,16 @@ pub struct View {
     pub appearance: Appearance,
     pub displayed: HashMap<String, f32>,
 }
-fn jump(t: &Task) -> Action {
-    Action::Jump(t.id.clone(), t.turn.clone())
+fn task_action(t: &Task, expanded: bool) -> Action {
+    // Only Codex supplies a verified deep link. Hook tasks open the local
+    // details list and remain read-only there.
+    if t.provider().is_none() && is_id(&t.id) {
+        Action::Jump(t.id.clone(), t.turn.clone())
+    } else if expanded {
+        Action::None
+    } else {
+        Action::ShowList
+    }
 }
 impl View {
     pub fn lang(&self) -> Language {
@@ -178,7 +184,11 @@ impl View {
     }
 
     pub fn progress_label(&self, task: &Task) -> String {
-        format!("{}%", self.number(task))
+        if task.status_only() {
+            task.status.label(self.lang()).to_owned()
+        } else {
+            format!("{}%", self.number(task))
+        }
     }
 
     pub fn layout(&self, area: Rect) -> Layout {
@@ -283,7 +293,11 @@ impl View {
             );
             for (i, t) in self.tasks[..visible].iter().enumerate() {
                 let y = top + i as f32 * row;
-                l.add(rect(4. * s, y, w - 8. * s, row), Kind::Tile(i), jump(t));
+                l.add(
+                    rect(4. * s, y, w - 8. * s, row),
+                    Kind::Tile(i),
+                    task_action(t, false),
+                );
                 if i > 0 {
                     l.item(rect(15. * s, y, w - 30. * s, 0.75), Kind::Rule)
                 }
@@ -335,7 +349,7 @@ impl View {
         }
         for (i, t) in self.tasks[..visible].iter().enumerate() {
             let x = leading + i as f32 * cell;
-            l.add(rect(x, 0., cell, h), Kind::Tile(i), jump(t));
+            l.add(rect(x, 0., cell, h), Kind::Tile(i), task_action(t, false));
             if i > 0 {
                 l.item(rect(x, h * 0.265, 0.8, h * 0.47), Kind::Rule)
             }
@@ -393,7 +407,7 @@ impl View {
         l.add(
             rect(0., 0., w, banner),
             Kind::Finish(lead),
-            jump(&self.tasks[lead]),
+            task_action(&self.tasks[lead], false),
         );
         let face = (47. * s).max(32.);
         let start = (banner - face) * 0.5;
@@ -411,7 +425,7 @@ impl View {
                 }
                 if index < visible {
                     let id = others[index];
-                    l.add(b, Kind::Tile(id), jump(&self.tasks[id]));
+                    l.add(b, Kind::Tile(id), task_action(&self.tasks[id], false));
                 } else {
                     let hidden = &others[visible..];
                     let red = hidden
@@ -437,10 +451,22 @@ impl View {
         let f = (s * 14.).max(12.);
         let pad = (s * 22.).max(15.);
         let width = (w - 2. * pad - f * 4.83 - 7. * s - 1.).max(f * 3.);
+        let mixed = self.tasks.iter().any(|t| t.provider().is_some());
         let titles: Vec<_> = self
             .tasks
             .iter()
-            .map(|t| wrap_title(&t.display_title(self.lang()), width, f, self.lang()))
+            .map(|t| {
+                let mut title = t.display_title(self.lang());
+                if mixed && t.provider().is_none() {
+                    title = format!("Codex · {title}").into();
+                }
+                let width = if t.status_only() {
+                    width + f * 3.55
+                } else {
+                    width
+                };
+                wrap_title(&title, width, f, self.lang())
+            })
             .collect();
         let indices: Vec<_> = (0..self.tasks.len()).collect();
         // Each row can independently grow to fit a long title.
@@ -502,7 +528,7 @@ impl View {
             let t = &self.tasks[i];
             let b = rect(0., y, w, row);
             l.item(rect(20. * s, y, w - 40. * s, 0.75), Kind::Rule);
-            l.add(b, Kind::Row(i), jump(t))
+            l.add(b, Kind::Row(i), task_action(t, true))
         }
         if indices.len() > visible {
             l.item(

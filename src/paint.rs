@@ -72,6 +72,29 @@ fn badge(c: &mut Canvas, x: f32, y: f32, size: f32, status: Status) {
         }
     }
 }
+
+// A tool count has no known denominator. Show it as activity in the list,
+// never as a percentage or a partly filled bar.
+fn status_line(c: &mut Canvas, b: Rect, font: f32, status: Status, text: &str) {
+    let col = tone(c.colors, status);
+    let x = b.x + font * 0.5;
+    if status == Status::Run {
+        c.circle(x, b.cy(), font * 0.49, col, 38);
+        c.circle(x, b.cy(), font * 0.25, col, 255);
+    } else {
+        badge(c, x, b.cy(), font, status);
+    }
+    let pad = font * 1.35;
+    c.control(
+        text,
+        rect(b.x + pad, b.y, b.w - pad, b.h),
+        font,
+        false,
+        col,
+        LEFT,
+    )
+}
+
 /// Keep the previous foreground while the shell resizes. The avatar is a
 /// separate element so it moves between anchors instead of blinking or doubling.
 #[derive(Default)]
@@ -269,10 +292,30 @@ fn paint(v: &View, l: &Layout, c: &mut Canvas<'_>) {
                 let t = &v.tasks[*i];
                 let pad = if b.w > 130. * s { 9.5 * s } else { 5. * s }.max(4.);
                 let width = b.w - 2. * pad;
-                if hot {
+                // Hook tiles share ShowList with the arrow. Highlight only
+                // the arrow so hovering it doesn't light up every hook tile.
+                if hot && e.action != Action::ShowList {
                     c.shape(b.inset(3.5 * s), 16. * s, colors.ink, 12)
                 }
                 let f = l.font;
+                if t.status_only() {
+                    c.control(
+                        &t.display_title(lang),
+                        rect(b.x + pad, y - 1.26 * f, width, 1.26 * f),
+                        f,
+                        true,
+                        colors.ink,
+                        LEFT,
+                    );
+                    status_line(
+                        c,
+                        rect(b.x + pad, y, width, 1.26 * f),
+                        (f * 0.9).max(11.),
+                        t.status,
+                        t.status.label(lang),
+                    );
+                    continue;
+                }
                 let col = tone(colors, t.status);
                 let top = y - (f * 0.48).max(6. * s);
                 let number = c.percent(&v.progress_label(t), b.right() - pad, top, f, col);
@@ -312,7 +355,7 @@ fn paint(v: &View, l: &Layout, c: &mut Canvas<'_>) {
                     .min((1. + (b.h - (s * 68.).max(57.)) / dy).round().max(1.) as usize);
                 let extra = (line_count - 1) as f32 * dy;
                 let base = b.h - extra;
-                let y1 = b.y + base * 0.275;
+                let y1 = b.y + base * if t.status_only() { 0.32 } else { 0.275 };
                 if hot {
                     c.shape(b.inset(s * 5.), 17. * s, colors.ink, 13)
                 }
@@ -326,19 +369,22 @@ fn paint(v: &View, l: &Layout, c: &mut Canvas<'_>) {
                 c.label(
                     &t.key,
                     rect(left, y1 - key / 2., key, key),
-                    (f * 0.78).max(10.5),
+                    (f * 0.78)
+                        .max(10.5)
+                        .min(key * 1.45 / t.key.len().max(1) as f32),
                     true,
                     colors.secondary,
                     MID,
                 );
                 let name = left + key + 7. * s;
+                let reserved = if t.status_only() { 0. } else { f * 3.55 };
                 for (j, line) in lines.iter().take(line_count).enumerate() {
                     c.label(
                         line,
                         rect(
                             name,
                             y1 - f + j as f32 * dy,
-                            right - name - f * 3.55,
+                            right - name - reserved,
                             2. * f,
                         ),
                         f,
@@ -346,6 +392,22 @@ fn paint(v: &View, l: &Layout, c: &mut Canvas<'_>) {
                         colors.ink,
                         LEFT,
                     );
+                }
+                if t.status_only() {
+                    let status = t.status.label(lang);
+                    let detail = match t.status {
+                        Status::Run if t.work > 0 => format!("{status} · {}", lang.actions(t.work)),
+                        Status::Slow | Status::Stuck => t.reason(lang),
+                        _ => status.to_owned(),
+                    };
+                    status_line(
+                        c,
+                        rect(left, b.y + extra + base * 0.54, right - left, base * 0.30),
+                        (12. * s).max(12.),
+                        t.status,
+                        &detail,
+                    );
+                    continue;
                 }
                 c.percent(&v.progress_label(t), right, y1, f * 1.05, col);
                 let p = v.progress(t);
@@ -408,28 +470,31 @@ fn paint(v: &View, l: &Layout, c: &mut Canvas<'_>) {
                 } else {
                     t.status.label(lang)
                 };
-                // Keep the percentage intact even when a long translation
-                // and an unusually narrow work area coincide.
-                let percentage = v.progress_label(t);
-                let info = format!("{label}  {percentage}");
                 let line = rect(left, b.y + b.h * 0.135, right - left, b.h * 0.277);
                 let color = tone(colors, t.status);
-                let size = c.text.fit_size(&info, line.w, f, c.scale, true);
-                if c.text.measure(&info, size * c.scale, true) <= line.w * c.scale + 0.5 {
-                    c.label(&info, line, size, true, color, LEFT);
+                if t.status_only() {
+                    c.control(label, line, f, true, color, LEFT);
                 } else {
-                    let reserved = c.percent(&percentage, right, line.cy(), size, color);
-                    c.label(
-                        label,
-                        Rect {
-                            w: (line.w - reserved - 5.).max(0.),
-                            ..line
-                        },
-                        size,
-                        true,
-                        color,
-                        LEFT,
-                    );
+                    // Keep the percentage intact even on a narrow work area.
+                    let percentage = v.progress_label(t);
+                    let info = format!("{label}  {percentage}");
+                    let size = c.text.fit_size(&info, line.w, f, c.scale, true);
+                    if c.text.measure(&info, size * c.scale, true) <= line.w * c.scale + 0.5 {
+                        c.label(&info, line, size, true, color, LEFT);
+                    } else {
+                        let reserved = c.percent(&percentage, right, line.cy(), size, color);
+                        c.label(
+                            label,
+                            Rect {
+                                w: (line.w - reserved - 5.).max(0.),
+                                ..line
+                            },
+                            size,
+                            true,
+                            color,
+                            LEFT,
+                        );
+                    }
                 }
                 c.label(
                     &t.display_title(lang),

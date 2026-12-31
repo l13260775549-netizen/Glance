@@ -172,12 +172,81 @@ fn native_menu_commands_are_identical_in_all_locales() {
             }
             assert_eq!(action == Some(Action::Quit), key == Msg::MenuQuit);
             assert_eq!(action == Some(Action::Settings), key == Msg::MenuSettings);
-            assert_eq!(action == Some(Action::McpConfig), key == Msg::CopyConfig);
         }
     }
-    assert_eq!(seen.len(), 8);
-    for bad in [-1, 0, 9, 100] {
+    assert_eq!(seen.len(), 7);
+    for bad in [-1, 0, 8, 9, 100] {
         assert_eq!(Action::from_menu(bad), None)
+    }
+}
+
+#[test]
+fn hook_tasks_show_local_status_and_never_offer_codex_links() {
+    let area = Screen::default().logical();
+    let mut text = Text::default();
+    for lang in Language::ALL {
+        let mut view = View {
+            tasks: crate::diagnostic::platform_demo(lang),
+            system_language: lang,
+            online: true,
+            ..Default::default()
+        };
+        assert_eq!(view.tasks[0].provider(), None);
+        assert_eq!(view.tasks[1].provider(), Some("Antigravity"));
+        assert_eq!(view.tasks[2].provider(), Some("Grok"));
+        assert_eq!(view.tasks[2].status, Status::Wait);
+        for status in [
+            Status::Run,
+            Status::Wait,
+            Status::Failed,
+            Status::Stop,
+            Status::Done,
+        ] {
+            view.tasks[1].status = status;
+            view.tasks[1].percent = if status == Status::Done { 100 } else { 1 };
+            let label = view.progress_label(&view.tasks[1]);
+            if status == Status::Done {
+                assert_eq!(label, "100%");
+            } else {
+                assert_eq!(label, status.label(lang));
+            }
+            for (page, side) in [(Page::Mini, false), (Page::Mini, true), (Page::List, false)] {
+                view.cfg.pos.vertical = side;
+                view.cfg.scale = 60;
+                view.page = page;
+                let l = view.layout(area);
+                let mut seen = vec![];
+                for e in &l.elements {
+                    if let Kind::Tile(i) | Kind::Finish(i) | Kind::Row(i) = e.kind {
+                        seen.push(i);
+                        if i == 0 {
+                            assert!(matches!(e.action, Action::Jump(..)));
+                        } else if page == Page::List {
+                            assert_eq!(e.action, Action::None);
+                        } else {
+                            assert_eq!(e.action, Action::ShowList);
+                        }
+                    }
+                }
+                seen.sort_unstable();
+                assert_eq!(seen, [0, 1, 2]);
+                let render = |v: &View, text: &mut Text| {
+                    crate::paint::render(v, &l, text, 1., (l.w, l.h), 1.)
+                };
+                let first = render(&view, &mut text);
+                // A stale interpolation value must not leak into any hook task
+                // tile, list row or terminal notification.
+                for task in view.tasks.iter().filter(|t| t.status_only()) {
+                    view.displayed.insert(task.key.clone(), 78.);
+                }
+                let second = render(&view, &mut text);
+                assert!(
+                    first.data() == second.data(),
+                    "{lang:?} {page:?} {status:?}"
+                );
+                view.displayed.clear();
+            }
+        }
     }
 }
 
@@ -253,13 +322,7 @@ fn translated_controls_and_notices_fit_at_common_display_densities() {
         ] {
             v.page = page;
             let notes: &[Option<Msg>] = match page {
-                Page::Settings => &[
-                    None,
-                    Some(Msg::SettingsFailed),
-                    Some(Msg::Copied),
-                    Some(Msg::CopyFailed),
-                    Some(Msg::LaunchFailed),
-                ],
+                Page::Settings => &[None, Some(Msg::SettingsFailed), Some(Msg::LaunchFailed)],
                 Page::Avatar => &[
                     None,
                     Some(Msg::AvatarFailed),

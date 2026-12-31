@@ -16,6 +16,8 @@ type Summary = Vec<(String, u8, Status)>;
 fn compact(tasks: &[Task]) -> Summary {
     tasks
         .iter()
+        // The Codex integration has no access to other clients' activity.
+        .filter(|t| t.provider().is_none())
         .map(|t| (t.key.clone(), t.percent, t.status))
         .collect()
 }
@@ -125,9 +127,16 @@ fn handle(v: &Value, read: impl FnOnce() -> Option<Summary>) -> Option<Value> {
     };
     Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
 }
-pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
-    let mut line = String::new();
+pub fn serve(input: impl BufRead, output: impl Write) -> io::Result<()> {
     let mut ledger = Ledger::default();
+    serve_with(input, output, || current(&mut ledger))
+}
+fn serve_with(
+    mut input: impl BufRead,
+    mut output: impl Write,
+    mut read: impl FnMut() -> Option<Summary>,
+) -> io::Result<()> {
+    let mut line = String::new();
     loop {
         line.clear();
         if (&mut input).take(65537).read_line(&mut line)? == 0 {
@@ -137,7 +146,7 @@ pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> 
             return Err(io::ErrorKind::InvalidData.into());
         }
         let result = match serde_json::from_str(&line) {
-            Ok(v) => handle(&v, || current(&mut ledger)),
+            Ok(v) => handle(&v, &mut read),
             Err(_) => Some(err(&Value::Null, -32700, "Parse error")),
         };
         if let Some(response) = result {
@@ -149,6 +158,38 @@ pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn codex_transport_never_includes_hook_clients() {
+        let tasks = crate::diagnostic::platform_demo(crate::i18n::Language::En);
+        let mut lines = String::from("{\n");
+        for id in 0..1000 {
+            let args = if id % 2 == 0 {
+                json!({})
+            } else {
+                json!({"id":"B"})
+            };
+            let req = json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":"progress","arguments":args}});
+            lines.push_str(&format!("{req}\n"));
+        }
+        let mut out = Vec::new();
+        serve_with(lines.as_bytes(), &mut out, || Some(compact(&tasks))).unwrap();
+        let rows = String::from_utf8(out).unwrap();
+        assert_eq!(rows.lines().count(), 1001);
+        assert!(!rows.contains("Grok") && !rows.contains("Antigravity"));
+        for (i, row) in rows.lines().enumerate() {
+            let v: Value = serde_json::from_str(row).unwrap();
+            if i == 0 {
+                assert_eq!(v["error"]["code"], -32700);
+                continue;
+            }
+            let expected = if i % 2 == 1 {
+                r#"[["A",76,"run"]]"#
+            } else {
+                "[]"
+            };
+            assert_eq!(v["result"]["content"][0]["text"], expected);
+        }
+    }
     #[test]
     fn server_and_exported_commands_use_glance() {
         let req = json!({"jsonrpc":"2.0","id":1,"method":"initialize"});

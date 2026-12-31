@@ -34,8 +34,9 @@ fn relevant(e: &Event) -> bool {
     e.need_rescan()
         || e.paths.iter().any(|p| {
             p.file_name().and_then(|s| s.to_str()).is_some_and(|n| {
-                (n.starts_with("state_") || n.starts_with("thread_history_"))
-                    && (n.ends_with(".sqlite") || n.ends_with(".sqlite-wal"))
+                n == crate::hooks::MAILBOX
+                    || (n.starts_with("state_") || n.starts_with("thread_history_"))
+                        && (n.ends_with(".sqlite") || n.ends_with(".sqlite-wal"))
                     || n.starts_with("rollout-") && n.ends_with(".jsonl")
             })
         })
@@ -57,6 +58,13 @@ fn watch(root: &Path, tx: &SyncSender<()>, tails: bool) -> Option<RecommendedWat
 }
 impl Watch {
     pub fn start(root: PathBuf, wake: impl Fn() + Send + 'static) -> Self {
+        Self::with_profile(root, None, wake)
+    }
+    pub fn with_profile(
+        root: PathBuf,
+        profile: Option<PathBuf>,
+        wake: impl Fn() + Send + 'static,
+    ) -> Self {
         let online = Arc::new(AtomicBool::new(true));
         let connected = online.clone();
         let stop = Arc::new(AtomicBool::new(false));
@@ -72,6 +80,12 @@ impl Watch {
                 let _pulse = crate::kqueue::Pulse::start(&root, tx.clone()).ok();
                 let mut db = Reader::new(root.clone());
                 let mut observer = watch(&root, &tx, false);
+                // The hook mailbox is independent of Codex, including when the
+                // user has no Codex installation or has just closed its GUI.
+                let mut hooks = profile
+                    .as_deref()
+                    .and_then(|p| crate::hooks::Stream::open(p).ok());
+                let _hook_observer = profile.as_deref().and_then(|p| watch(p, &tx, false));
                 let mut old_mode = false;
                 let mut ledger = Ledger::default();
                 let mut last = None;
@@ -84,54 +98,52 @@ impl Watch {
                     let at = now();
                     let gap = at - previous_wall;
                     previous_wall = at;
-                    if !connected.load(Ordering::Relaxed) {
-                        if !suspended {
-                            db.reset();
-                            suspended = true
-                        }
-                        ledger.update(Vec::new(), at, false);
-                        let event = Update {
-                            tasks: ledger.tasks(),
-                            online: false,
-                            adapter: "offline",
-                        };
-                        if last.as_ref() != Some(&event) {
-                            last = Some(event.clone());
-                            *queue.lock().unwrap() = Some(event);
-                            wake();
-                        }
-                        let _ = rx.recv_timeout(Duration::from_secs(2));
-                        continue;
-                    }
-                    let wakeup = suspended || !(0..30_000).contains(&gap);
-                    suspended = false;
-                    if wakeup || errors > 0 && errors % 5 == 0 {
+                    let active = connected.load(Ordering::Relaxed);
+                    let wakeup = active && (suspended || !(0..30_000).contains(&gap));
+                    if (!active && !suspended) || wakeup || errors > 0 && errors % 5 == 0 {
                         db.reset()
                     }
+                    suspended = !active;
                     if observer.is_none() && Instant::now() >= next_setup || wakeup {
                         observer = watch(&root, &tx, old_mode);
                         next_setup = Instant::now() + Duration::from_secs(15);
                     }
-                    let result = db.poll(at, &ledger.active_ids(), wakeup);
-                    let online = result.is_ok();
-                    if online {
+                    let result = active.then(|| db.poll(at, &ledger.active_ids(), wakeup));
+                    let online = result.as_ref().is_some_and(Result::is_ok);
+                    if let Some(Ok(samples)) = result {
                         errors = 0;
                         if old_mode != db.reads_rollouts() {
                             old_mode = !old_mode;
                             observer = watch(&root, &tx, old_mode);
                         }
-                        ledger.update(result.unwrap_or_default(), at, true);
+                        ledger.update(samples, at, true);
+                    } else if !active {
+                        errors = 0;
+                        ledger.update(Vec::new(), at, false);
                     } else {
                         errors = errors.saturating_add(1);
                         if errors >= 3 {
                             ledger.update(Vec::new(), at, false)
                         }
                     }
-                    if online || errors >= 3 {
+                    let external = hooks.as_mut().map(|s| s.tasks(at)).unwrap_or_default();
+                    if !active || online || errors >= 3 || !external.is_empty() {
+                        let mut tasks = ledger.tasks();
+                        let has_external = !external.is_empty();
+                        if has_external {
+                            tasks.extend(external);
+                            tasks.sort_by_key(|t| t.start);
+                        }
                         let event = Update {
-                            tasks: ledger.tasks(),
-                            online,
-                            adapter: db.kind,
+                            tasks,
+                            online: online || has_external,
+                            adapter: if has_external {
+                                "platforms"
+                            } else if active {
+                                db.kind
+                            } else {
+                                "offline"
+                            },
                         };
                         if last.as_ref() != Some(&event) {
                             last = Some(event.clone());
@@ -141,7 +153,9 @@ impl Watch {
                     }
                     // Windows can delay last-write notifications until a handle closes.
                     // A cheap data_version check bounds the delay for active tasks.
-                    let mut wait = if errors > 0 {
+                    let mut wait = if !active {
+                        2000
+                    } else if errors > 0 {
                         if errors <= 3 {
                             100
                         } else {
@@ -165,6 +179,9 @@ impl Watch {
                         1100
                     };
                     if let Some(expiry) = ledger.next_expiry() {
+                        wait = wait.min((expiry - now()).max(1) as u64)
+                    }
+                    if let Some(expiry) = hooks.as_ref().and_then(|s| s.next_expiry(at)) {
                         wait = wait.min((expiry - now()).max(1) as u64)
                     }
                     match rx.recv_timeout(Duration::from_millis(wait)) {

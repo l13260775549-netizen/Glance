@@ -67,8 +67,8 @@ with tempfile.TemporaryDirectory(prefix="glance-volume-") as tmp:
     before = digest(files)
     samples = []
     for _ in range(3 if wine else 12):
-        data = subprocess.check_output(command+["--probe"],env=env,timeout=12,text=True)
-        assert "PRIVATE" not in data and "11111111" not in data
+        data = subprocess.check_output(command+["--probe"],env=env,timeout=12)
+        assert b"PRIVATE" not in data and b"11111111" not in data
         result = json.loads(data)
         tasks = result["tasks"]
         assert len(tasks) == size and all(t[3] == events for t in tasks)
@@ -80,14 +80,11 @@ with tempfile.TemporaryDirectory(prefix="glance-volume-") as tmp:
     stream += '{"jsonrpc":"2.0","method":"notifications/initialized"}\n'
     stream += request(2,"tools/call",{"name":"progress","arguments":{}})
     stream += request(3,"tools/call",{"name":"progress","arguments":{"id":"AA"}})
-    answer = subprocess.check_output(command+["--mcp"],input=stream,text=True,env=env,timeout=15)
-    assert "PRIVATE" not in answer and "11111111" not in answer
-    replies = [json.loads(line) for line in answer.splitlines()]
-    assert len(replies) == 3
-    batch, single = [json.loads(r["result"]["content"][0]["text"]) for r in replies[1:]]
-    assert len(batch) == size and [batch[26]] == single
+    answer = subprocess.run(command+["--mcp"],input=stream.encode(),env=env,capture_output=True,timeout=15)
+    assert answer.returncode == 2 and answer.stdout == b"", answer.returncode
+    assert b"PRIVATE" not in answer.stderr and b"11111111" not in answer.stderr
     assert before == digest(files)
     print(json.dumps(dict(result="pass", tasks=size, events=size*events, samples=len(samples),
-                          first_states=[x[2] for x in batch[:4]], filter="AA",
+                          first_states=[x[2] for x in tasks[:4]], non_codex_mcp_denied=True,
                           original_databases_unchanged=True,
                           median_ms=statistics.median(samples)/1000, maximum_ms=max(samples)/1000)))

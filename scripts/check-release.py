@@ -15,6 +15,7 @@ from zipfile import ZipFile
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path, default=root / 'outputs', nargs='?')
+parser.add_argument('--windows-only', action='store_true', help='Check the Windows EXE and ZIP without a Mac build')
 args = parser.parse_args()
 out = args.directory.resolve()
 app = out / 'Glance.app'
@@ -129,6 +130,9 @@ with ZipFile(winzip) as z:
     for item in [win,*docs]:
         compare_files(z, 'Glance/'+item.name, item)
     assert len(z.namelist()) == len(docs)+1
+if args.windows_only:
+    print(json.dumps(result, indent=2))
+    sys.exit(0)
 contents = app / 'Contents'
 contains_no_builder_path(mac.read_bytes())
 plist = plistlib.loads((contents/'Info.plist').read_bytes())

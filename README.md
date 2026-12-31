@@ -4,7 +4,7 @@
 
 <h1 align="center">余光 · Glance</h1>
 
-<p align="center"><strong>让 Codex 在后台忙，你用余光看进度。</strong></p>
+<p align="center"><strong>让 AI 在后台忙，你用余光看进度。</strong></p>
 
 <p align="center">
   <a href="README.en.md">English</a> ·
@@ -14,36 +14,49 @@
   <a href="docs/Guide-de.md">Deutsch</a>
 </p>
 
-余光是一个用 Rust 写的桌面小浮窗，适用于 macOS 和 Windows。它只做一件事，让你一眼看清本机 Codex 正在做哪些任务、各自走到了哪一步、有没有哪项需要你回来处理。
+余光是用 Rust 写的 macOS 和 Windows 桌面浮窗。**0.4.0 预览版**可以在同一个胶囊里显示 Codex、Google Antigravity 和 Grok Build 的任务，提醒你哪项需要确认、哪项已经结束。
 
-打开就能用。它会自动发现进行中的任务，无需向对话发送消息，也不需要 API Key。日常刷新在本机完成，不消耗模型 token。
+浮窗在本机刷新，不调用模型，不需要 API Key，也不额外消耗模型 token。你在各客户端运行的任务仍按各自的订阅或用量计费。
 
 <p align="center">
   <img src="docs/media/demo-zh.gif" width="700" alt="从待机到三项并行，支付接口停在 42% 标红，登录页完成后另外两项继续显示">
 </p>
 
-上方是用应用实际界面和模拟任务录制的 12 秒演示，时间经过压缩。百分比是根据本机记录得到的估算。只有主任务正常结束，余光才会显示 **100%**。
+上方是 12 秒的 Codex 模拟任务演示，时间经过压缩。只有确认主任务成功结束，余光才会显示 **100%**。
 
-## 下载
+## 试用 0.4.0
 
-| 系统 | 下载 0.3.2 预览版 | 打开方式 |
+[下载 Windows x64 便携版](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.0/Glance-Windows-x64.zip) · [版本说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.0) · [从源码构建](docs/Development.md)
+
+完整解压到固定位置，退出旧版，双击 `Glance.exe`。此版 Windows 程序未签名，已修复 Windows 11 上胶囊外露出灰色方角的问题。macOS 本次仅提供源码。运行 `.\Glance.exe --demo-platforms --lang zh` 即可预览三个平台的模拟任务，无需登录或开通订阅。
+
+<p align="center">
+  <img src="docs/media/platforms-zh.png" width="630" alt="三平台模拟任务，Codex 已到 76%，Antigravity 进行中，Grok 等待确认">
+</p>
+
+| 客户端 | 接入方式 | 点任务时 |
 | --- | --- | --- |
-| macOS 12 及以上，Apple 芯片和 Intel | [Mac 通用版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-macOS-Universal.zip) | 解压后将 `Glance.app` 放进「应用程序」，双击打开 |
-| Windows 10 / 11 x64 | [Windows 版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-Windows-x64.zip) | 完整解压到固定文件夹，双击 `Glance.exe` |
+| Codex | 打开余光，自动只读识别本机记录 | 通过已注册的 `codex://` 链接回到会话 |
+| Google Antigravity | 按项目安装 `antigravity` 钩子 | 展开本地任务列表 |
+| Grok Build 终端 | 按项目安装 `grok` 钩子 | 展开本地任务列表 |
+| Grok Build 桌面端（Agents Window） | 按项目安装 `grok-desktop` 钩子 | 展开本地任务列表 |
 
-[发布说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2) · [从源码构建](docs/Development.md)
+Antigravity 和 Grok Build 属于**实验性支持**，已用模拟事件验证，尚未用真实账号联调。浮窗显示运行状态，展开后可查看已记录的操作次数。只有能确认进度时才显示百分比。
 
-Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发行商签名。系统可能提示风险或阻止启动。请核对下载来源和校验值，也可以自行编译。
+### 在项目中启用钩子
 
-**Windows 11 圆角修复**　如果胶囊外出现灰色方角，请从 [`main` 分支构建](docs/Development.md#windows-x64)。修复已在 Windows 11 上验证，上方的 0.3.2 下载包尚未包含此修复。
+在 Windows 上，进入 `Glance.exe` 所在文件夹并打开 PowerShell。先查看配置，再把示例路径换成你的项目目录执行安装。
 
-## 第一次用
+```powershell
+.\Glance.exe --hooks-config antigravity | Out-Host
+.\Glance.exe --install-hooks antigravity 'D:\Projects\MyApp' | Out-Host
+```
 
-1. **打开余光。** 菜单栏或系统托盘出现像素小猫。没有任务时，屏幕上只留一个小胶囊。
-2. **照常用 Codex。** 已经开始的任务也会自动出现。悬停展开，看看它读到了计划步骤，还是依据本地活动估算。
-3. **要处理时点一下。** 点任务名、进度条或数字，直接请求打开那条会话。只传会话链接，余光不会发送文字或替你确认操作。需要系统能打开 `codex://` 链接。
+使用 Grok Build 时，把 `antigravity` 换成表中的对应标识。卸载时把 `--install-hooks` 换成 `--remove-hooks`，保留客户端标识和项目路径。Mac 上可用 `/Applications/Glance.app/Contents/MacOS/Glance` 和本机项目路径。
 
-## 三个任务一起跑时
+钩子会在项目中执行本地命令。只在可信项目中启用，核对客户端提示中的命令和程序路径。配置包含本机路径，提交项目代码前请检查变更。启动余光，按客户端要求重新加载钩子，再开始新任务。[查看使用说明](docs/使用说明.md)
+
+## 同时运行多个 Codex 任务
 
 比如你同时让 Codex 重构登录页、修复支付接口、导出图标，自己正在写发布说明。
 
@@ -64,7 +77,7 @@ Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发�
 - **换头像和语言**　点小猫选择、粘贴或拖入图片。余光仅在本机保存缩略图。右键可以切换简体中文、英语、日语和德语，项目名保留原文。
 - **选择启动方式**　默认手动打开，也可选择登录自启或跟随 Codex 桌面端。只用终端时推荐手动或登录自启。
 
-## 数字是怎么算的
+## Codex 的数字是怎么算的
 
 - **读到明确的计划**　完成四步中的两步显示 50%。计划全部勾完会先停在 99%，等待本轮任务真正结束。
 - **只有活动记录**　结合操作发生的时间和同一会话以往的耗时估算。短时间连续出现很多工具事件不会按条数等比例加速。代码改动量、未来步骤和剩余时间都可能未知。
@@ -74,15 +87,28 @@ Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发�
 
 ## 隐私和可选 MCP
 
-显示进度无需设置 MCP。余光以只读方式查看本机任务索引和必要的会话事件，不修改对话，不上传记录，不监听网络端口。浮窗会显示本机项目名和任务标题，分享屏幕前请留意。
+显示任务无需 MCP。余光不发送消息、不代你批准操作、不上传记录、不监听网络端口。浮窗会显示本机项目名和任务标题，分享屏幕前请留意。
 
-希望 AI 主动查询时，在菜单栏或托盘选「复制 MCP 配置」，把配置加到支持本机 stdio 的客户端。唯一的工具 `progress` 能一次查询所有任务，也可以传入 `{"id":"B"}` 只看 B。
+如需让 Codex 查询进度，运行 `Glance --mcp-config` 生成配置。仅允许 Codex 直接启动 `Glance --mcp`，菜单栏和托盘已移除通用配置复制入口。`progress` 只返回 Codex 任务，可传入 `{"id":"B"}` 只看 B。
 
 ```json
 [["A",76,"run"],["B",42,"stuck"]]
 ```
 
-三列依次是临时编号、百分比和状态。返回值省去标题、路径和会话 ID。注册工具和显式查询可能计入 token，普通显示无需 AI 轮询。远程网页无法直接访问本机 stdio。[配置与状态对照](docs/使用说明.md)
+三列依次是临时编号、百分比和状态。返回值省去标题、路径和会话 ID。注册工具和显式查询可能计入 token，普通显示无需 AI 轮询。[配置与状态对照](docs/使用说明.md)
+
+官方版本禁止 Claude Code 接入，按发起调用的客户端判断。国产模型客户端的接入接口仅供后续开发，0.4.0 尚未启用这些来源。
+
+## 旧版下载 · 0.3.2
+
+以下发布包仅支持 Codex，不含 0.4.0 的多平台支持、接入限制和 Windows 圆角修复。
+
+| 系统 | 0.3.2 预览版 | 打开方式 |
+| --- | --- | --- |
+| macOS 12 及以上，Apple 芯片和 Intel | [Mac 通用版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-macOS-Universal.zip) | 解压后将 `Glance.app` 放进「应用程序」，双击打开 |
+| Windows 10 / 11 x64 | [Windows 版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.3.2/Glance-Windows-x64.zip) | 完整解压到固定文件夹，双击 `Glance.exe` |
+
+Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发行商签名。请核对[发布说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.3.2)。
 
 ## 开发与许可
 

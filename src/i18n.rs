@@ -73,11 +73,10 @@ macro_rules! catalog {
 
 catalog! {
     App: "余光", "Glance", "Glance", "Glance";
-    Tray: "余光 · Codex 任务进度", "Glance · Codex task progress", "Glance · Codex のタスク進捗", "Glance · Codex-Aufgabenfortschritt";
+    Tray: "余光 · AI 任务进度", "Glance · AI task progress", "Glance · AI のタスク進捗", "Glance · KI-Aufgabenfortschritt";
     ShowTasks: "查看任务", "Show Tasks", "タスクを表示", "Aufgaben anzeigen";
     MenuSettings: "余光设置…", "Glance Settings…", "Glance の設定…", "Glance-Einstellungen…";
     MenuAvatar: "个人头像…", "Profile Picture…", "プロフィール画像…", "Profilbild…";
-    CopyConfig: "复制 MCP 配置", "Copy MCP Configuration", "MCP 設定をコピー", "MCP-Konfiguration kopieren";
     MenuTop: "回到顶部", "Move to Top", "画面上部に移動", "An den oberen Rand";
     MenuQuit: "退出余光", "Quit Glance", "Glance を終了", "Glance beenden";
 
@@ -110,7 +109,7 @@ catalog! {
     Close: "关闭", "Close", "閉じる", "Schließen";
     CopyLink: "复制链接", "Copy link", "リンクをコピー", "Link kopieren";
 
-    Idle: "Codex 待机中", "Codex idle", "Codex 待機中", "Codex bereit";
+    Idle: "待机中", "Idle", "待機中", "Bereit";
     Tasks: "任务进度", "Task progress", "タスクの進捗", "Aufgabenfortschritt";
     Task: "任务", "Task", "タスク", "Aufgabe";
     Running: "进行中", "In progress", "実行中", "In Arbeit";
@@ -131,8 +130,6 @@ catalog! {
 
     SettingsFailed: "设置未保存，请检查权限", "Couldn’t save settings", "設定を保存できません", "Einstellungen nicht gespeichert";
     AvatarFailed: "无法保存头像", "Couldn’t save picture", "画像を保存できません", "Bild konnte nicht gespeichert werden";
-    Copied: "已复制 MCP 配置", "MCP configuration copied", "MCP 設定をコピーしました", "MCP-Konfiguration kopiert";
-    CopyFailed: "暂时无法复制配置", "Couldn’t copy configuration", "設定をコピーできません", "Kopieren fehlgeschlagen";
     LaunchFailed: "无法设置自启，请检查系统权限", "Can’t change launch settings", "起動方法を変更できません", "Autostart nicht geändert";
     ImageSize: "图片尺寸过大或无效", "Invalid or oversized picture", "画像サイズが大きすぎるか無効です", "Bildgröße ungültig oder zu groß";
     ImageLimit: "请选择 16 MB 以内的图片", "Choose an image up to 16 MB", "16 MB 以下の画像を選択してください", "Bitte ein Bild bis 16 MB wählen";
@@ -222,11 +219,10 @@ pub const DEMO_TITLES: [Msg; 6] = [
 ];
 
 // Shared menu order and command IDs. Each platform supplies its own native widgets.
-pub const MENU: [(u16, Option<Msg>); 10] = [
+pub const MENU: [(u16, Option<Msg>); 9] = [
     (1, Some(Msg::ShowTasks)),
     (2, Some(Msg::MenuSettings)),
     (6, Some(Msg::MenuAvatar)),
-    (8, Some(Msg::CopyConfig)),
     (0, None),
     (3, Some(Msg::AlwaysOnTop)),
     (4, Some(Msg::Lock)),

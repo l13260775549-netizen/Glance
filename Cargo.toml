@@ -1,9 +1,9 @@
 [package]
 name = "glance"
-version = "0.3.2"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.91"
-description = "Glance, a read-only desktop progress indicator for Codex"
+description = "Glance, a local desktop activity indicator for Codex, Antigravity and Grok Build"
 license = "MIT"
 publish = false
 include = [
