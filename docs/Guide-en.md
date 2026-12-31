@@ -1,0 +1,85 @@
+# Glance 0.3.2
+
+[简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
+
+Open Glance and use Codex as usual. Glance picks up active tasks from local records. Normal updates never send a chat message or call a model. MCP is optional.
+
+## New icon and updates
+
+Look for the pixel kitten watching a star in your menu bar or system tray. If you chose a personal picture, the window keeps using it.
+
+Updating 0.3.1? Quit Glance, replace it in the same location and reopen it. Your language, position, picture and launch setting stay in place. Leave Codex running. The Codex Island migration below is for earlier versions.
+
+## Change the language
+
+**Right-click the window → Language → English**. The second row from the bottom always lists **简体中文 · English · 日本語 · Deutsch** in that order. The interface and menus change immediately. The app remembers your choice when you reopen it. **Reset look** keeps your language.
+
+**System** is the default. It selects the first supported language in your system preferences, uses Simplified Chinese for Chinese, and falls back to English. System file picker buttons may follow the operating system. Project names and chat titles stay in their original language. All translations are included in the app.
+
+## Install or update
+
+- **Mac** — Place `Glance.app` in a permanent location such as Applications, then double-click it. The universal build targets macOS 12 or later on Apple silicon and Intel.
+- **Windows** — Extract the entire ZIP to a permanent folder and open `Glance.exe`. The x64 build targets Windows 10 or later.
+- **Update** — Quit the old floating window and leave Codex running. On Mac, put `Glance.app` beside the old app. On Windows, put `Glance.exe` in the old executable’s folder, or place the extracted `Glance` folder beside the old `Codex Island` folder. Open Glance once to reuse your settings and picture and update any matching login entry.
+- If you moved the app elsewhere, select your launch option again. If you use MCP, update `command` in your existing entry. Keep the server name to avoid registering it twice.
+- These are preview builds. The Mac app has an ad hoc signature and has not been notarized. The Windows app has no publisher signature.
+
+## Read progress
+
+Hover over the window or click the arrow to see individual tasks. Click a task name, bar or percentage to open its chat. The app passes a validated chat ID without sending a message. If the link cannot open, choose **Copy link**. Press Esc or click outside to collapse the list.
+
+| Display | Meaning |
+| --- | --- |
+| Small capsule | Idle. Hover to expand. |
+| Teal bar | Running. Each task starts at 1%. |
+| 50% and “2/4 steps done” | Two of four planned steps have finished. |
+| “6 actions completed” | The app estimates progress from recorded activity and past durations. |
+| 99% | The plan can be complete while the main task is still running. |
+| Red exclamation mark | Slow progress, no progress or a failure. Check the reason in the list. |
+| Amber pause | Waiting for approval or input. |
+| Gray | Sync is pending, or the task stopped. The last known value is kept. |
+| Green check and 100% | The main task completed successfully. The banner closes after about three seconds. |
+
+Each task has its own bar. **+N** expands the remaining tasks. The red and amber counts flag hidden alerts and requests for input. Scroll for more rows. A completed task moves to the top briefly while other tasks keep updating.
+
+When a plan grows, the remaining percentage is shared among the remaining steps. Without a plan, bursts of activity count as a group. Time alone never increases the percentage. Short tasks may jump to the final animation. A finished tool or subtask alone cannot trigger 100%. The percentage cannot tell you how much time is left.
+
+An ordinary task with no progress for three minutes turns red. After five timing samples, a pause longer than twice the typical interval can trigger a warning after at least 90 seconds. An active tool gets at least five minutes. An alert never interrupts the task.
+
+## Position and appearance
+
+Drag the window. It turns horizontal at the top and bottom, vertical at the sides, and follows the display orientation in the middle. Right-click it for **Always on top**, **Lock position**, **Reduce motion** and **Move to top**. You can also open settings from the menu bar or tray.
+
+- Adjust size from 60% to 200%, or hold Option on Mac or Alt on Windows while scrolling over the window.
+- **Glass transparency** changes the background only. At 0% the background is opaque. Light and dark modes follow the system. Available blur depends on system support and accessibility settings.
+- Click the picture to select, paste or drop a JPG, PNG or WebP. Choose **Use picture** to save a centered 256 × 256 thumbnail locally. The source must be at most 16 MB, 32 megapixels and 10,000 pixels per side.
+
+## Launch options
+
+**Manually** removes the login entry. **At login** starts Glance at your next sign-in. **With Codex** starts a background instance at sign-in and shows the window while the supported Codex or ChatGPT desktop app is running. If you quit that instance, reopen it to resume detection. For terminal-only use, choose **Manually** or **At login**. After moving the app, set the launch option again. Before uninstalling, select **Manually** and quit.
+
+## Optional MCP access
+
+In the Mac menu bar or the Windows tray menu, choose **Copy MCP Configuration**. You can also run the executable with `--mcp-config`. Add or update the copied section in your local stdio client's Codex configuration at `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Reload the configuration after current work finishes if your client requires it.
+
+The only tool, `progress`, accepts `{}` for all tasks or `{"id":"B"}` for one. A typical result is `[["A",76,"run"],["B",42,"stuck"]]`. It contains only temporary labels, percentages and status codes. The codes stay the same across languages. No title, path, chat ID or message is included. Tool registration and explicit calls can cost tokens. The floating window makes no such calls. There is no network listener.
+
+## Missing tasks and local data
+
+Check that Codex and Glance use the same local account and data directory. Cloud-only tasks or unrecognized local formats may not appear. A long silent build can trigger a warning. Settings and your thumbnail live in `~/Library/Application Support/CodexIsland` on Mac or `%LOCALAPPDATA%\CodexIsland` on Windows. A temporary progress snapshot is removed on normal exit. Quitting Glance leaves Codex running.
+
+## Try six sample tasks
+
+These commands launch a separate demo. Click **+N** and scroll, press Esc to collapse, then drag the window to the side of the screen. Demo tasks cannot open real chats or change login items. Right-click to quit the demo.
+
+**macOS · Terminal**
+
+```sh
+/Applications/Glance.app/Contents/MacOS/Glance --demo 6 --lang en
+```
+
+**Windows · PowerShell** (Glance.exe)
+
+```powershell
+.\Glance.exe --demo 6 --lang en
+```
