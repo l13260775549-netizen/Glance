@@ -21,7 +21,7 @@
 
 ## 扩展本地客户端
 
-0.4.1 支持五个钩子入口，包括 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks)、[Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。Kimi 只预览用户级 TOML。Grok 桌面版兼容 [Cursor 宿主进程](https://docs.grok.com/build/agents-window/enterprise/endpoint-security)，同时要求对应的环境变量。
+0.4.2 支持五个钩子入口，包括 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks)、[Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。Kimi 只预览用户级 TOML。Grok 桌面版兼容 [Cursor 宿主进程](https://docs.grok.com/build/agents-window/enterprise/endpoint-security)，同时要求对应的环境变量。
 
 新客户端共用的接口在 [src/features/hooks/mod.rs](../src/features/hooks/mod.rs)。继续接入其他客户端前，先确认它提供本地任务事件。只有模型 API 或聊天网页时，不能据此推断项目任务进度。新客户端需要完成以下步骤。
 
@@ -48,9 +48,12 @@
 source scripts/env.sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 bash scripts/build-mac.sh
+python3 scripts/check-release.py --macos-only outputs
 ```
 
 脚本构建两个架构，合并为通用程序，打包现有图标、执行本地临时签名并打包。二进制放在应用的 `Contents/MacOS/Glance`。本地临时签名没有经过 Apple 公证。
+
+维护者也可手动运行 [Stage macOS universal ZIP](../.github/workflows/stage-macos.yml)。先为当前 main 提交创建草稿，目标填写完整的提交 SHA，标签用 Cargo 版本号加 `v` 前缀。输入草稿的数字 ID 后，工作流在公开仓库的标准 macOS 运行器编译、验签并测试解压后的程序。只有版本和提交均匹配时才附加 ZIP。工作流保留草稿状态，Windows 包与校验值核对后再发布。
 
 ### Windows x64
 

@@ -14,9 +14,24 @@
   <a href="docs/Guide-de.md">Deutsch</a>
 </p>
 
-余光是用 Rust 写的 macOS 和 Windows 桌面浮窗。**0.4.1 预览版**可以在同一个胶囊里显示 Codex、Google Antigravity、Grok Build、Qwen Code 和 Kimi Code CLI 的任务，提醒你哪项需要确认、哪项已经结束。
+余光是用 Rust 写的 macOS 和 Windows 桌面浮窗。它可以在同一个胶囊里显示 Codex、Google Antigravity、Grok Build、Qwen Code 和 Kimi Code CLI 的任务，提醒你哪项需要确认、哪项已经结束。
 
 浮窗在本机刷新，不调用模型，不需要 API Key，也不额外消耗模型 token。你在各客户端运行的任务仍按各自的订阅或用量计费。
+
+## 下载 v0.4.2 正式版
+
+| 系统 | 下载 | 打开方式 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 | [Windows 便携版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-Windows-x64.zip) | 完整解压到固定文件夹，双击 `Glance.exe` |
+| macOS 12 及以上，Apple 芯片或 Intel | [Mac 通用版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-macOS-Universal.zip) | 解压后把 `Glance.app` 移到「应用程序」，双击打开 |
+
+[SHA-256 校验值](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/SHA256SUMS.txt) · [发布说明](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.2) · [更新日志](CHANGELOG.md) · [从源码构建](docs/Development.md)
+
+Windows 版没有发行商签名。Mac 版使用本地临时签名，未经过 Apple 公证。请在打开前核对下载包的 SHA-256 校验值。
+
+**从 0.4.1 升级**　退出余光，在原位置替换程序即可。本次重构按功能整理了 Rust 应用和 Python 工具，保留原有界面、命令行参数和通信协议。若要更换安装位置，请先卸载项目钩子，再从新位置重新安装。Kimi 和 MCP 的路径需要手动更新。[查看升级步骤](docs/使用说明.md#升级与迁移)
+
+## 预览任务
 
 <p align="center">
   <img src="docs/media/demo-zh.gif" width="700" alt="从待机到三项并行，支付接口停在 42% 标红，登录页完成后另外两项继续显示">
@@ -24,15 +39,13 @@
 
 上方是 12 秒的 Codex 模拟任务演示，时间经过压缩。只有确认主任务成功结束，余光才会显示 **100%**。
 
-## 试用 0.4.1
-
-[下载 Windows x64 便携版](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.1/Glance-Windows-x64.zip) · [版本说明与校验值](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.1) · [从源码构建](docs/Development.md)
-
-完整解压到固定位置，退出旧版，双击 `Glance.exe`。此版 Windows 程序未签名，已修复 Windows 11 上胶囊外露出灰色方角的问题。macOS 本次仅提供源码。运行 `.\Glance.exe --demo-platforms --lang zh` 即可预览五个平台的模拟任务，无需登录或开通订阅。
+无需登录或开通订阅即可预览五个平台的模拟任务。Windows 在程序目录运行 `.\Glance.exe --demo-platforms --lang zh`，Mac 在终端运行 `/Applications/Glance.app/Contents/MacOS/Glance --demo-platforms --lang zh`。
 
 <p align="center">
   <img src="docs/media/platforms-zh.png" width="630" alt="多平台模拟任务，Codex 已到 76%，Antigravity 进行中，Grok 等待确认">
 </p>
+
+## 连接客户端
 
 | 客户端 | 接入方式 | 点任务时 |
 | --- | --- | --- |
@@ -103,7 +116,7 @@
 
 ## 旧版下载 · 0.3.2
 
-以下发布包仅支持 Codex，不含 0.4.1 的多平台支持、接入限制和 Windows 圆角修复。
+以下旧版仅支持 Codex，不含后续版本的多平台支持、接入限制和 Windows 圆角修复。
 
 | 系统 | 0.3.2 预览版 | 打开方式 |
 | --- | --- | --- |
@@ -114,7 +127,7 @@ Mac 版使用本地临时签名，未经过 Apple 公证。Windows 版没有发�
 
 ## 开发与许可
 
-[Windows 和 macOS 自动测试](https://github.com/l13260775549-netizen/Glance/actions/workflows/verify.yml) · [构建和测试](docs/Development.md) · [本版验证记录](docs/TEST-REPORT.md) · [英文简介](README.en.md)
+[Windows 和 macOS 自动测试](https://github.com/l13260775549-netizen/Glance/actions/workflows/verify.yml) · [构建和测试](docs/Development.md) · [重构说明](docs/REFACTOR.md) · [测试记录](docs/TEST-REPORT.md) · [英文简介](README.en.md)
 
 欢迎通过 [Issues](https://github.com/l13260775549-netizen/Glance/issues) 报告问题。请写明系统、余光版本、操作步骤与预期结果。请遮住任务名、路径和账号信息，无需提供聊天记录或本机数据库。
 

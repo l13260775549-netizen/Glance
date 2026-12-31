@@ -1,4 +1,4 @@
-# Glance 0.4.1
+# Glance 0.4.2
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -58,9 +58,10 @@ Run `.\Glance.exe --hooks-config kimi | Out-Host` on Windows or `"$glance" --hoo
 
 - **Mac** — Place `Glance.app` in a permanent location such as Applications, then double-click it. The universal build targets macOS 12 or later on Apple silicon and Intel.
 - **Windows** — Extract the entire ZIP to a permanent folder and open `Glance.exe`. The x64 build targets Windows 10 or later.
-- **Update** — Quit the old floating window and leave Codex running. On Mac, put `Glance.app` beside the old app. On Windows, put `Glance.exe` in the old executable’s folder, or place the extracted `Glance` folder beside the old `Codex Island` folder. Open Glance once to reuse your settings and picture and update any matching login entry.
+- **Update** — Quit Glance, replace it in the same location and reopen it. Codex can keep running. If you're moving from Codex Island, place the app beside the old app on Mac or the extracted `Glance` folder beside the old `Codex Island` folder on Windows. Open Glance once to reuse your settings and picture and update any matching login entry.
+- Before moving Glance to a new location, run `--remove-hooks` for each connected project. Run `--install-hooks` again from the new location. For Kimi, run `--hooks-config kimi` again and replace only the existing Glance rules in your personal configuration.
 - If you moved the app elsewhere, select your launch option again. If you use MCP, update `command` in your existing entry. Keep the server name to avoid registering it twice.
-- These are preview builds. The Mac app has an ad hoc signature and has not been notarized. The Windows app has no publisher signature.
+- The Mac app has an ad hoc signature and has not been notarized by Apple. The Windows app has no publisher signature. Compare the ZIP's SHA-256 checksum with the entry in `SHA256SUMS.txt` on the release page.
 
 ## Read progress
 
@@ -98,7 +99,7 @@ Drag the window. It turns horizontal at the top and bottom, vertical at the side
 
 ## Optional MCP access
 
-MCP is optional and restricted to Codex. Run Glance with `--mcp-config` to print the configuration. There is no tray or menu bar copy command in 0.4.1. Add or update the section in `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Only Codex can launch Glance directly with `--mcp`. Antigravity and Grok tasks stay out of MCP results.
+MCP is optional and restricted to Codex. Run Glance with `--mcp-config` to print the configuration. Version 0.4.1 removed the tray and menu bar copy command. Add or update the section in `~/.codex/config.toml` or `%USERPROFILE%\.codex\config.toml`. If you set `CODEX_HOME`, use that folder. Only Codex can launch Glance directly with `--mcp`. Antigravity and Grok tasks stay out of MCP results.
 
 The only tool, `progress`, accepts `{}` for all Codex tasks or `{"id":"B"}` for one. A typical result is `[["A",76,"run"],["B",42,"stuck"]]`. It contains only temporary labels, percentages and status codes. The codes stay the same across languages. No title, path, chat ID or message is included. Tool registration and explicit calls can cost tokens. The floating window makes no such calls. There is no network listener.
 

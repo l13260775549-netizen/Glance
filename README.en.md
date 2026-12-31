@@ -5,23 +5,36 @@
 <p align="center"><strong>Keep an eye on your coding agents while you work.</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/Guide-en.md">User guide</a> · <a href="docs/Guide-ja.md">日本語</a> · <a href="docs/Guide-de.md">Deutsch</a></p>
 
-Glance is a small Rust desktop overlay for macOS and Windows. The **0.4.1 preview** brings Codex, Google Antigravity, Grok Build, Qwen Code and Kimi Code CLI tasks together in one capsule. See which tasks are running, waiting for you or finished.
+Glance is a small Rust desktop overlay for macOS and Windows. It brings Codex, Google Antigravity, Grok Build, Qwen Code and Kimi Code CLI tasks together in one capsule. See which tasks are running, waiting for you or finished.
 
 Glance refreshes locally without calling a model, using an API key or spending extra model tokens. Your coding clients' own subscriptions and usage charges still apply.
+
+## Download v0.4.2
+
+| System | Download | Start |
+| --- | --- | --- |
+| Windows 10 or 11, x64 | [Portable Windows ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-Windows-x64.zip) | Extract the entire archive to a permanent folder and open `Glance.exe`. |
+| macOS 12 or later, Apple silicon or Intel | [Universal Mac ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-macOS-Universal.zip) | Unzip, move `Glance.app` to Applications and open it. |
+
+[SHA-256 checksums](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/SHA256SUMS.txt) · [Release notes](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.2) · [Changelog](CHANGELOG.md) · [Build from source](docs/Development.md)
+
+The Windows build is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Check your archive's SHA-256 checksum before opening it.
+
+**Upgrading from 0.4.1?** Quit Glance and replace it in the same location. This release organizes the Rust app and Python tools by feature while keeping the interface, command-line options and protocols intact. If you move Glance, remove project hooks before the move and reinstall them from the new location. Update any Kimi and MCP paths manually. [Upgrade steps](docs/Guide-en.md#install-or-update)
+
+## Try sample tasks
 
 <p align="center"><img src="docs/media/demo-en.gif" width="700" alt="Three parallel tasks, one stalled at 42%, and a completion alert with two tasks still visible"></p>
 
 This 12-second walkthrough uses the app's renderer, simulated Codex tasks and compressed timing. Only confirmed success of the main turn produces **100%**.
 
-## Try 0.4.1
-
-[Download the Windows x64 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.1/Glance-Windows-x64.zip) · [Notes and checksums](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.1) · [Build from source](docs/Development.md)
-
-Extract the whole ZIP to a permanent folder, exit any previous version and open `Glance.exe`. This unsigned Windows build fixes gray corners on Windows 11. The macOS version is available as source only for this preview. Run `.\Glance.exe --demo-platforms --lang en` to see sample tasks without accounts or subscriptions.
+See sample tasks from all five platforms without accounts or subscriptions. Run `.\Glance.exe --demo-platforms --lang en` from the app folder on Windows or `/Applications/Glance.app/Contents/MacOS/Glance --demo-platforms --lang en` in Terminal on macOS.
 
 <p align="center">
   <img src="docs/media/platforms-en.png" width="630" alt="Sample tasks with Codex at 76%, Antigravity running and Grok waiting for input">
 </p>
+
+## Connect clients
 
 | Client | Setup | Clicking a task |
 | --- | --- | --- |
@@ -52,7 +65,7 @@ On macOS, run this in Terminal after moving Glance to Applications.
 /Applications/Glance.app/Contents/MacOS/Glance --install-hooks antigravity "$HOME/Projects/MyApp"
 ```
 
-Hooks run local commands. Enable them only in trusted projects and review the executable path in any client trust prompt. The configuration includes a local path, so check changes before committing your project. Open Glance, reload hooks as required by your client and start a new task. To uninstall, substitute `--remove-hooks` for `--install-hooks` with the same client and folder. [Detailed instructions in Chinese](docs/使用说明.md)
+Hooks run local commands. Enable them only in trusted projects and review the executable path in any client trust prompt. The configuration includes a local path, so check changes before committing your project. Open Glance, reload hooks as required by your client and start a new task. To uninstall, substitute `--remove-hooks` for `--install-hooks` with the same client and folder. [Detailed instructions](docs/Guide-en.md)
 
 ## A day with Codex
 

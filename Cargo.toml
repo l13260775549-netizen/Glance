@@ -1,12 +1,13 @@
 [package]
 name = "glance"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 rust-version = "1.91"
 description = "Glance, a local desktop activity indicator for Codex, Antigravity, Grok Build, Qwen Code and Kimi Code CLI"
 license = "MIT"
 publish = false
 include = [
+  "/CHANGELOG.md",
   "/src/**/*.rs", "/examples/*.rs", "/LICENSE", "/README.en.md", "/assets/**", "/build.rs", "/README.md", "/docs/*.md",
   "/scripts/*.py", "/scripts/glance_tools/**/*.py", "/scripts/*.cjs", "/scripts/*.ps1", "/scripts/*.sh", "/scripts/zig/*", "/scripts/fixtures/*",
 ]

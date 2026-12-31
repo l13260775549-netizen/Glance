@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tomllib
 
+from .. import version
 from ..runtime import Glance, instance_lock, workspace
 from .protocol import CONFIG, QWEN, hook_group, native_command
 
@@ -88,7 +89,7 @@ def verify(exe, root):
         assert b"PRIVATE" not in result.stdout + result.stderr
         return result.stdout
 
-    assert invoke("--version").strip() == b"Glance 0.4.1"
+    assert invoke("--version").strip() == f"Glance {version()}".encode()
     mailbox = root / "glance-events-v1"
     mailbox.touch()
     with instance_lock(root):

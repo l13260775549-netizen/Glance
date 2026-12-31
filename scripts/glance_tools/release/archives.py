@@ -8,7 +8,7 @@ from .. import PROJECT, version
 
 # Only project inputs and public docs. Never include profiles or test data.
 SOURCE_FILES = ("Cargo.toml", "Cargo.lock", "build.rs", "README.md", "README.en.md",
-                "LICENSE", ".gitignore")
+                "LICENSE", ".gitignore", "CHANGELOG.md")
 SOURCE_PATTERNS = (
     "src/**/*.rs", "examples/*.rs", "docs/*.md", "docs/media/*.png", "docs/media/*.gif",
     "scripts/*.swift", "scripts/*.py", "scripts/glance_tools/**/*.py", "scripts/*.cjs", "scripts/*.ps1", "scripts/*.sh",

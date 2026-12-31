@@ -1,4 +1,4 @@
-# Glance 0.4.1 日本語ガイド
+# Glance 0.4.2 日本語ガイド
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -58,9 +58,10 @@ Windows では `.\Glance.exe --hooks-config kimi | Out-Host`、macOS では Glan
 
 - **Mac**　`Glance.app` を「アプリケーション」などの固定の場所に移し、ダブルクリックします。対象は Apple シリコンまたは Intel 搭載の Mac で、macOS 12 以降です。
 - **Windows**　ZIP ファイルをフォルダーにすべて展開し、`Glance.exe` を開きます。対象は Windows 10 以降の x64 版です。
-- **更新**　旧版のアプリだけを終了します。Codex はそのまま使えます。Mac では旧版と同じフォルダーに `Glance.app` を置きます。Windows では旧版と同じフォルダーに `Glance.exe` を置くか、展開した `Glance` フォルダーを旧版の `Codex Island` フォルダーと同じ階層に置きます。Glance を一度開くと、設定と画像が引き継がれ、パスが一致する自動起動の登録も更新されます。
+- **更新**　Glance を終了し、同じ場所でアプリを入れ替えて開き直します。Codex はそのまま使えます。Codex Island から移行する場合は、Mac では旧版と同じフォルダーに `Glance.app` を置きます。Windows では展開した `Glance` フォルダーを旧版の `Codex Island` フォルダーと同じ階層に置きます。Glance を一度開くと、設定と画像が引き継がれ、パスが一致する自動起動の登録も更新されます。
+- Glance の保存場所を変える場合は、移動前に各プロジェクトで `--remove-hooks` を実行し、移動後に `--install-hooks` で再登録します。Kimi を使う場合は `--hooks-config kimi` を再実行し、個人設定にある Glance の既存ルールだけを置き換えます。
 - 別の場所に移した場合は起動方法を選び直してください。すでに MCP を設定済みの場合はサーバー名をそのままにして、既存の設定の `command` だけを新しいパスに変更します。
-- これはプレビュー版です。Mac 版はアドホック署名済みで、Apple の公証は受けていません。Windows 版には発行元の署名がありません。
+- Mac 版はアドホック署名済みで、Apple の公証は受けていません。Windows 版には発行元の署名がありません。ZIP ファイルの SHA-256 ハッシュ値をリリースページの `SHA256SUMS.txt` と照合してください。
 
 ## 進捗の見方
 

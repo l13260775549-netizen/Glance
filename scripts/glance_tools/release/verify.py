@@ -87,16 +87,21 @@ def check_mac(out, docs, languages, tag):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, default=root / 'outputs', nargs='?')
-    parser.add_argument('--windows-only', action='store_true', help='Check the Windows EXE and ZIP without a Mac build')
+    platform = parser.add_mutually_exclusive_group()
+    platform.add_argument('--windows-only', action='store_true', help='Check the Windows EXE and ZIP without a Mac build')
+    platform.add_argument('--macos-only', action='store_true', help='Check the universal Mac app and ZIP without Windows')
     args = parser.parse_args()
     out = args.directory.resolve()
     tag = version()
     docs = [root / "LICENSE", root / "assets/OFL.txt", root / "assets/THIRD-PARTY-NOTICES.txt",
             root / "docs/使用说明.md"]
     docs.extend(root / "docs" / f"Guide-{lang}.md" for lang in ("en", "ja", "de"))
-    result = dict(windows=check_windows(out, docs, tag), languages=tuple(names), localized_names=names)
+    result = dict(languages=tuple(names), localized_names=names)
+    if not args.macos_only:
+        result["windows"] = check_windows(out, docs, tag)
     if not args.windows_only:
         result["mac"] = check_mac(out, docs, result["languages"], tag)
+    if not args.windows_only and not args.macos_only:
         files = ("Glance-macOS-Universal.zip", "Glance-Windows-x64.zip", "Glance.exe")
         result["sha256"] = {name: sha256((out / name).read_bytes()).hexdigest() for name in files}
     print(json.dumps(result, indent=2))

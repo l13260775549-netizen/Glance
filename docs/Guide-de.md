@@ -1,4 +1,4 @@
-# Glance 0.4.1
+# Glance 0.4.2
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -58,9 +58,10 @@ Die Voreinstellung **System** verwendet die erste unterstützte Sprache aus dein
 
 - **Mac** — Verschiebe `Glance.app` an einen festen Ort, etwa in den Ordner „Programme“, und öffne die App mit einem Doppelklick. Die Universalversion ist für macOS 12 oder neuer auf Macs mit Apple Chip oder Intel-Prozessor ausgelegt.
 - **Windows** — Entpacke die gesamte ZIP-Datei in einen festen Ordner und öffne `Glance.exe`. Die x64-Version ist für Windows 10 oder neuer ausgelegt.
-- **Update** — Beende nur die alte App. Codex kann weiterlaufen. Lege auf dem Mac `Glance.app` neben die alte App. Lege unter Windows `Glance.exe` in den bisherigen Ordner oder den entpackten Ordner `Glance` neben den Ordner `Codex Island`. Öffne Glance einmal. Deine Einstellungen und dein Profilbild bleiben erhalten. Ein passender Autostarteintrag wird aktualisiert.
+- **Update** — Beende Glance, ersetze die App am bisherigen Ort und öffne sie erneut. Codex kann weiterlaufen. Wenn du von Codex Island umsteigst, lege auf dem Mac `Glance.app` neben die alte App oder unter Windows den entpackten Ordner `Glance` neben den Ordner `Codex Island`. Öffne Glance einmal. Deine Einstellungen und dein Profilbild bleiben erhalten. Ein passender Autostarteintrag wird aktualisiert.
+- Entferne vor einem Umzug die Hooks in jedem verbundenen Projekt mit `--remove-hooks`. Installiere sie am neuen Ort mit `--install-hooks` erneut. Für Kimi führe `--hooks-config kimi` erneut aus und ersetze in deiner persönlichen Konfiguration nur die bisherigen Glance-Regeln.
 - Wenn du die App an einen anderen Ort verschoben hast, wähle die Startoption erneut. Bei einer vorhandenen MCP-Konfiguration genügt es, den Pfad unter `command` zu ändern. Behalte den Servernamen bei, damit der Dienst nur einmal registriert ist.
-- Dies sind Vorabversionen. Die Mac-App hat eine Ad-hoc-Signatur und wurde von Apple noch nicht notarisiert. Die Windows-App hat keine Herausgebersignatur.
+- Die Mac-App hat eine Ad-hoc-Signatur und wurde von Apple nicht notarisiert. Die Windows-App hat keine Herausgebersignatur. Vergleiche die SHA-256-Prüfsumme der ZIP-Datei mit dem Eintrag in `SHA256SUMS.txt` auf der Release-Seite.
 
 ## Fortschritt verstehen
 
