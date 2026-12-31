@@ -71,12 +71,16 @@ def compile_hosts(commands, root, project, profile):
             assert command.endswith(" --hook " + client)
         build_env["TEST_" + client.upper().replace("-", "_")] = command
     if os.name == "nt":
-        # Git for Windows includes Bash. MinGit packages it as usr/bin/sh.
-        git = Path(shutil.which("git")).resolve().parents[1]
-        if git.name.lower() in {"mingw64", "mingw32", "usr"}:
-            git = git.parent  # Git Bash places mingw64/bin first in PATH.
-        shell = next((git / s for s in ("usr/bin/bash.exe", "usr/bin/sh.exe", "bin/bash.exe")
-                      if (git / s).is_file()), None)
+        # Under Git Bash the first git.exe may be ucrt64/bin/git.exe,
+        # mingw64/bin/git.exe or another architecture-specific build.
+        # Locate its installation without relying on a particular prefix.
+        git = Path(shutil.which("git")).resolve()
+        roots = [git.parents[1], git.parents[2]]
+        if os.environ.get("ProgramFiles"):
+            roots.append(Path(os.environ["ProgramFiles"]) / "Git")
+        shell = next((base / s for base in roots
+                      for s in ("usr/bin/bash.exe", "usr/bin/sh.exe", "bin/bash.exe")
+                      if (base / s).is_file()), None)
         if shell is None:
             raise RuntimeError("Git for Windows shell is required for the Kimi hook")
         build_env["TEST_GIT_SHELL"] = str(shell)
