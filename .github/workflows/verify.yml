@@ -65,6 +65,9 @@ jobs:
       - name: Simulate clients through native hooks and the overlay
         shell: bash
         run: python scripts/check-integration.py "$APP"
+      - name: Verify full-screen hiding, native click-through and focus
+        shell: bash
+        run: python scripts/check-game-mode.py "$APP"
       - name: Exercise concurrent tasks, progress and load
         shell: bash
         run: |

@@ -1,6 +1,7 @@
 //! Drives the window, task watcher and event queue on one native host.
 use super::diagnostics::{self, artificial, Diagnostics};
 use super::*;
+use crate::features::game_mode::{GameMode, Notice};
 use crate::{features::codex as source, features::mcp::Snapshot, features::observer::Watch};
 use std::time::Instant;
 
@@ -45,6 +46,9 @@ struct Environment {
     codex: bool,
     seen_app: bool,
     received: bool,
+    game: GameMode,
+    shown: Option<Notice>,
+    test_window: Option<usize>,
 }
 impl Environment {
     fn sync(
@@ -87,6 +91,42 @@ impl Environment {
         }
     }
 
+    fn check_fullscreen(&mut self, desk: &mut Desk, host: &mut impl Native, t: Ms, enabled: bool) {
+        host.checks(desk.v.cfg.pin, desk.v.cfg.locked, desk.v.cfg.game_mode);
+        if self.game.poll(t, enabled && desk.v.cfg.game_mode, || {
+            host.fullscreen(self.test_window)
+        }) {
+            // Change input policy only while the native surface is hidden.
+            host.set_visible(false);
+            self.visible = false;
+            self.shown = None;
+            host.set_passive(self.game.active());
+            desk.reset_overlay();
+        }
+    }
+
+    fn show_result(
+        &mut self,
+        desk: &mut Desk,
+        host: &mut impl Native,
+        t: Ms,
+        metrics: &mut Diagnostics,
+    ) {
+        let current = self.game.notice(t);
+        if current != self.shown {
+            self.shown = current;
+            // Withhold a notice if native pointer pass-through could not be enabled.
+            if let Some(summary) = current.filter(|_| host.overlay_state().1) {
+                desk.show_notice(summary, host);
+                self.visible = true;
+                metrics.frame(desk, t, false);
+            } else {
+                host.set_visible(false);
+                self.visible = false;
+            }
+        }
+    }
+
     fn update_visibility(&mut self, desk: &mut Desk, host: &mut impl Native, t: Ms) {
         let show = (self.received || t >= 180)
             && (self.codex
@@ -114,8 +154,8 @@ impl Environment {
         let smoke = matches!(mode, Mode::Smoke(_));
         let events = host.events(
             delay,
-            desk.v.page != Page::Mini,
-            desk.v.hover || desk.input.pressed(),
+            !self.game.active() && desk.v.page != Page::Mini,
+            !self.game.active() && (desk.v.hover || desk.input.pressed()),
         );
         if (smoke || matches!(mode, Mode::Measure(_))) && self.visible && desk.v.page == Page::Mini
         {
@@ -123,6 +163,14 @@ impl Environment {
         }
         let stamp = start.elapsed().as_millis() as Ms;
         for input in events {
+            if self.game.active()
+                && !matches!(
+                    input,
+                    Event::End | Event::Display | Event::Exec(Action::Quit | Action::GameMode)
+                )
+            {
+                continue;
+            }
             if smoke && !matches!(input, Event::End) {
                 continue;
             }
@@ -147,6 +195,8 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
     let integration =
         matches!(mode, Mode::Measure(_)) && std::env::var_os("GLANCE_TEST_PROFILE").is_some();
     let mut report_pending = integration;
+    let test_fullscreen = integration && std::env::var_os("GLANCE_TEST_GAME_MODE").is_some();
+    let detect_fullscreen = matches!(mode, Mode::Real) || test_fullscreen;
     let demo_mode = matches!(mode, Mode::Smoke(_) | Mode::Demo(..) | Mode::Platforms(_));
     let smoke = matches!(mode, Mode::Smoke(_));
     let mut desk = Desk::new(dir.clone(), demo_mode, host.screens());
@@ -186,6 +236,11 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
         codex: true,
         seen_app: false,
         received: demo_mode,
+        game: GameMode::default(),
+        shown: None,
+        test_window: test_fullscreen
+            .then(|| std::env::var("GLANCE_TEST_WINDOW").ok()?.parse().ok())
+            .flatten(),
     };
     let mut metrics = Diagnostics::default();
     loop {
@@ -196,7 +251,9 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
             }
         }
         env.sync(&mut desk, &mut host, watcher.as_ref(), t, demo_mode);
+        env.check_fullscreen(&mut desk, &mut host, t, detect_fullscreen);
         if let Some(event) = watcher.as_ref().and_then(Watch::take) {
+            env.game.observe(&desk.v.tasks, &event.tasks, t);
             env.received = true;
             if let Some(s) = &mut snapshot {
                 s.publish(&event.tasks)
@@ -207,11 +264,18 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
         if smoke && metrics.smoke_complete(&mut desk, &mut host, t) {
             break;
         }
-        env.update_visibility(&mut desk, &mut host, t);
         let mut delay = if env.received { 1300 } else { 90 };
-        if env.visible {
+        if env.game.active() {
+            env.show_result(&mut desk, &mut host, t, &mut metrics);
+            if report_pending {
+                diagnostics::export_hooks(&desk, &dir)?;
+                report_pending = false;
+            }
+        } else {
+            env.update_visibility(&mut desk, &mut host, t);
+        }
+        if env.visible && !env.game.active() {
             if let Some(pixels) = desk.render(t) {
-                host.checks(desk.v.cfg.pin, desk.v.cfg.locked);
                 host.present(
                     desk.frame,
                     desk.layout.r * desk.screen.unit,
@@ -228,7 +292,10 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
             }
             delay = desk.delay(t);
         }
-        if env.visible && desk.renderer.animating() {
+        if test_fullscreen {
+            metrics.export_game(&dir, &host, env.game.active(), env.shown)?;
+        }
+        if !env.game.active() && env.visible && desk.renderer.animating() {
             delay = 16u32
                 .saturating_sub((start.elapsed().as_millis() as Ms - t).max(0) as u32)
                 .max(1)
@@ -239,6 +306,7 @@ pub fn run(mut host: impl Native, mode: Mode, dir: PathBuf, system: Language) ->
         if let Some(s) = &mut snapshot {
             delay = s.retry_delay(&desk.v.tasks, delay);
         }
+        delay = env.game.delay(t, delay);
         if !env.receive_events(&mut desk, &mut host, start, delay, mode, &mut metrics) {
             break;
         }

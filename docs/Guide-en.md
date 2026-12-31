@@ -109,6 +109,14 @@ When a plan grows, the remaining percentage is shared among the remaining steps.
 
 An ordinary task with no progress for three minutes turns red. After five timing samples, a pause longer than twice the typical interval can trigger a warning after at least 90 seconds. An active tool gets at least five minutes. An alert never interrupts the task.
 
+## Game mode
+
+Enabled by default. When a foreground app fills a display, Glance hides the overlay and keeps tracking tasks. Progress, requests for input and stalled tasks stay silent. The overlay returns when you leave full screen.
+
+When a tracked task finishes, fails or stops, a silent notice shows the outcome and count for about 2.4 seconds. It leaves out titles, project names and avatars. Clicks pass through and keyboard focus stays in the foreground app. Nearby results share one notice. Earlier results do not replay.
+
+Toggle **Game mode · Hide in full screen** from the system tray, Mac menu bar or the overlay’s context menu. A normal maximized window usually leaves the overlay visible. Exclusive full-screen apps and protected video may cover the notice. Check the results after leaving full screen.
+
 ## Position and appearance
 
 Drag the window. It turns horizontal at the top and bottom, vertical at the sides, and follows the display orientation in the middle. Right-click it for **Always on top**, **Lock position**, **Reduce motion** and **Move to top**. You can also open settings from the menu bar or tray.

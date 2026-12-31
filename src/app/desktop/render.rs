@@ -210,6 +210,36 @@ impl Desk {
             .round();
         }
     }
+    // Full-screen notices bypass the normal transition cache. A prior list
+    // or settings page must never be blended into the passive surface.
+    pub(super) fn show_notice(
+        &mut self,
+        summary: crate::features::game_mode::Notice,
+        host: &mut impl Native,
+    ) {
+        let (w, pixels) = draw::notice(
+            summary,
+            self.v.lang(),
+            self.v.appearance,
+            self.screen.pixels,
+            self.screen.logical().w,
+            &mut self.renderer.text,
+        );
+        let frame = self.screen.frame(self.v.cfg.pos, w, 38.);
+        host.present(frame, 19. * self.screen.unit, self.screen, true, &pixels);
+        host.set_visible(true);
+    }
+
+    pub(super) fn reset_overlay(&mut self) {
+        self.page(Page::Mini);
+        self.input = Default::default();
+        self.v.hover = false;
+        self.v.displayed.clear();
+        self.renderer.layers = Default::default();
+        self.renderer.motion = Default::default();
+        self.renderer.transitions.clear();
+        self.renderer.animating = false;
+    }
     pub fn render(&mut self, t: Ms) -> Option<Pixmap> {
         if self.last_save.is_some_and(|a| t >= a) {
             self.save()

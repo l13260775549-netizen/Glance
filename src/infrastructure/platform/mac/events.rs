@@ -13,8 +13,13 @@ extern "C" fn menu_action(_this: &Object, _cmd: Sel, item: Id) {
 extern "C" fn accept(_this: &Object, _cmd: Sel, _event: Id) -> BOOL {
     YES
 }
-extern "C" fn can_key(_this: &Object, _cmd: Sel) -> BOOL {
-    YES
+extern "C" fn can_key(this: &Object, _cmd: Sel) -> BOOL {
+    let ignores: BOOL = unsafe { msg_send![this, ignoresMouseEvents] };
+    if ignores == NO {
+        YES
+    } else {
+        NO
+    }
 }
 extern "C" fn enter(_this: &Object, _cmd: Sel, _drag: Id) -> usize {
     1

@@ -36,6 +36,7 @@ use windows_sys::Win32::{
 };
 
 mod events;
+mod fullscreen;
 mod login;
 mod surface;
 use events::{create_tray_menu, enumerate, push, tray, wnd, MENU_LANG, QUEUE};
@@ -107,6 +108,7 @@ pub struct Host {
     icon: HICON,
     owns_icon: bool,
     show: bool,
+    passive: bool,
     front: Option<bool>,
     frame: Rect,
     prior: Point,
@@ -175,6 +177,7 @@ impl Host {
                 owns_icon,
                 registered,
                 show: false,
+                passive: false,
                 front: None,
                 frame: Rect::default(),
                 prior: Point::default(),
@@ -279,6 +282,40 @@ impl Native for Host {
             found
         }
     }
+    fn fullscreen(&self, test_window: Option<usize>) -> bool {
+        fullscreen::active(test_window)
+    }
+    fn checks(&mut self, _pin: bool, _locked: bool, game_mode: bool) {
+        events::GAME_MODE.set(game_mode);
+    }
+    fn set_passive(&mut self, passive: bool) {
+        unsafe {
+            if passive && GetCapture() == self.hwnd {
+                ReleaseCapture();
+            }
+            // A layered, transparent window lets the underlying application
+            // receive mouse input, including when it belongs to another process.
+            let style = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE) as u32;
+            let style = if passive {
+                (style | WS_EX_TRANSPARENT) & !WS_EX_ACCEPTFILES
+            } else {
+                (style & !WS_EX_TRANSPARENT) | WS_EX_ACCEPTFILES
+            };
+            SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, (style | WS_EX_NOACTIVATE) as isize);
+            self.passive = passive;
+            self.front = None;
+        }
+    }
+    fn overlay_state(&self) -> (bool, bool) {
+        unsafe {
+            let style = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE) as u32;
+            let required = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_LAYERED;
+            (
+                IsWindowVisible(self.hwnd) != 0,
+                style & required == required,
+            )
+        }
+    }
     fn set_visible(&mut self, show: bool) {
         unsafe {
             if self.show == show {
@@ -352,6 +389,9 @@ impl Native for Host {
                 }
                 TranslateMessage(&m);
                 DispatchMessageW(&m);
+            }
+            if self.passive {
+                return QUEUE.with(|v| std::mem::take(&mut *v.borrow_mut()));
             }
             let p = mouse();
             if p != self.prior && (track || self.frame.contains(p)) {

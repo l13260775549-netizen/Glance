@@ -32,6 +32,7 @@ pub enum Action {
     Pin,
     Lock,
     Motion,
+    GameMode,
     Position,
     Reset,
     Launch(Launch),
@@ -57,6 +58,7 @@ impl Action {
             5 => Self::Position,
             6 => Self::Avatar,
             7 => Self::Quit,
+            8 => Self::GameMode,
             _ => return None,
         })
     }

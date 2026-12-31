@@ -19,6 +19,12 @@
 
 本地索引属于版本相关的实现细节。未写入本机的云任务、超出兼容范围的旧日志、未识别的数据格式都可能漏报。冷启动只接入有近期活动的任务，避免把陈旧记录误判成正在执行。没有动静的长编译也可能标红。详情见[使用说明](使用说明.md)。
 
+## 游戏模式
+
+运行时通过 `src/infrastructure/platform/{win,mac}/fullscreen.rs` 查询前台窗口和实际显示器范围。`src/features/game_mode/` 负责检测间隔、退出防抖和终态合并。每 350 毫秒最多检测一次，首次命中立即隐藏，连续两次离开才恢复。关闭开关时跳过检测。
+
+`src/app/desktop/runtime.rs` 在切换鼠标穿透前隐藏窗口。全屏时继续接收任务，在确认原生窗口支持穿透后才短暂显示结果。`src/presentation/draw/notice.rs` 只接收三种状态的计数，提示从首个事件起最多保留约 2.4 秒。进入全屏前已有的历史结果不会重放。
+
 ## 扩展本地客户端
 
 0.4.3 支持五个钩子入口，包括 [Antigravity](https://antigravity.google/docs/hooks/)、[Grok Build 终端](https://docs.grok.com/build/features/hooks)、[Grok Build Agents Window](https://docs.grok.com/build/agents-window/hooks)、[Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)。项目配置、启用和卸载见[使用说明](使用说明.md)。在临时项目中测试时，先用 `--hooks-config` 检查命令，再调用 `--install-hooks` 和 `--remove-hooks`。Kimi 只预览用户级 TOML。Grok 桌面版兼容 [Cursor 宿主进程](https://docs.grok.com/build/agents-window/enterprise/endpoint-security)，同时要求对应的环境变量。
@@ -103,6 +109,7 @@ python3 scripts/check-pacing.py "$app"
 
 - `--render work/screens` 使用模拟任务导出两组界面。目录中是浅色，`dark/` 中是深色，每组 20 种状态。可用 `--demo-platforms --lang zh` 查看五平台同屏演示。
 - `--render`、`--demo` 和 `--smoke` 可附加 `--lang zh`、`--lang en`、`--lang ja` 或 `--lang de`。例如 `--demo 3 --lang ja` 打开日文三任务示例。测试与日常偏好分开保存。
+- `python scripts/check-game-mode.py <程序路径>` 通过隔离的模拟客户端验证 12 个状态，包括全屏切换、焦点、鼠标穿透、静默、自动消失与历史结果。Windows 本地使用不激活的透明窗口。GitHub 托管的 Windows 和 macOS 测试机使用真实前台窗口，Mac 测试需要 Swift 和可用的桌面。开关只在隔离的测量模式下允许指定测试窗口。
 - `scripts/check-languages.py` 在临时目录检查四种语言和两套配色的 160 个界面。Mac 还会核对 6 种进程内语言偏好，不修改系统设置。添加 `--native` 会依次打开四个模拟浮窗，检查菜单或窗口标题、焦点和界面。测试 EXE 时可用 `ISLAND_WINE` 指定 Wine。
 - `--demo 6` 打开独立的模拟窗口，不跳转真实会话、不更改登录项。右键选退出。`--smoke` 循环验证 12 个界面状态后自动退出。`--native-bench` 只写临时模拟库，测量数据库提交到原生窗口首次提交含变化数字的画面的耗时。
 - `--probe` 对本机做一次只读检查，仅输出编号、估算值、状态、操作数和计时。`--measure 12` 用临时设置运行 12 秒。Mac 可用 `python3 scripts/profile-mac.py "$app" 18` 采样资源。

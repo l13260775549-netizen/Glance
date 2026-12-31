@@ -174,8 +174,9 @@ fn native_menu_commands_are_identical_in_all_locales() {
             assert_eq!(action == Some(Action::Settings), key == Msg::MenuSettings);
         }
     }
-    assert_eq!(seen.len(), 7);
-    for bad in [-1, 0, 8, 9, 100] {
+    assert_eq!(seen.len(), 8);
+    assert_eq!(Action::from_menu(8), Some(Action::GameMode));
+    for bad in [-1, 0, 9, 10, 100] {
         assert_eq!(Action::from_menu(bad), None)
     }
 }

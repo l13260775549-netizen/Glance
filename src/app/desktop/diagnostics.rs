@@ -73,6 +73,7 @@ pub(super) struct Diagnostics {
     passive_focus_hits: usize,
     finish_start: Ms,
     finish_frames: Vec<(Ms, u8)>,
+    last_game: Vec<u8>,
 }
 
 impl Diagnostics {
@@ -122,6 +123,26 @@ impl Diagnostics {
         }
         self.frames += 1;
     }
+    pub(super) fn export_game(
+        &mut self,
+        dir: &Path,
+        host: &impl Native,
+        active: bool,
+        notice: Option<crate::features::game_mode::Notice>,
+    ) -> io::Result<()> {
+        let (visible, passive) = host.overlay_state();
+        let n = notice.unwrap_or_default();
+        let bytes = serde_json::to_vec(&serde_json::json!({
+            "full":active, "visible":visible, "passive":passive, "focus":host.holds_input_focus(),
+            "done":n.done, "failed":n.failed, "stopped":n.stopped
+        }))?;
+        if bytes != self.last_game {
+            write_hook_state(&dir.join("game-state.json"), &bytes)?;
+            self.last_game = bytes;
+        }
+        Ok(())
+    }
+
     pub(super) fn sample_focus(&mut self, host: &impl Native) {
         // Diagnostics inspect our own window only, never keystrokes or the
         // identity of the application being used in the foreground.

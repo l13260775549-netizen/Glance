@@ -35,6 +35,10 @@ pub trait Native {
     fn appearance(&mut self) -> draw::Appearance;
     fn wake(&self) -> Box<dyn Fn() + Send>;
     fn running(&self) -> bool;
+    fn fullscreen(&self, test_window: Option<usize>) -> bool;
+    fn set_passive(&mut self, passive: bool);
+    /// Actual native visibility and pointer pass-through.
+    fn overlay_state(&self) -> (bool, bool);
     fn set_visible(&mut self, show: bool);
     fn present(&mut self, frame: Rect, radius: f32, screen: Screen, pin: bool, pixels: &Pixmap);
     fn events(&mut self, ms: u32, panel_open: bool, track: bool) -> Vec<Event>;
@@ -46,6 +50,6 @@ pub trait Native {
     fn verify(&mut self, index: usize) -> bool;
     fn association(&self) -> bool;
     fn holds_input_focus(&self) -> bool;
-    fn checks(&mut self, _pin: bool, _locked: bool) {}
+    fn checks(&mut self, _pin: bool, _locked: bool, _game_mode: bool) {}
     fn material(&self) -> &'static str;
 }

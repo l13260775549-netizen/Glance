@@ -13,6 +13,8 @@ pub struct Host {
     menu: Id,
     modern: bool,
     show: bool,
+    passive: bool,
+    game_mode: Option<bool>,
     open: bool,
     frame: Rect,
     prior: Point,
@@ -90,6 +92,8 @@ impl Host {
                 modern,
                 open: false,
                 show: false,
+                passive: false,
+                game_mode: None,
                 frame: Rect::default(),
                 prior: Point::default(),
                 level: -1,
@@ -108,6 +112,9 @@ impl Host {
         }
         let target: Id = msg_send![e, window];
         if target == self.window {
+            if self.passive {
+                return;
+            }
             let pos = mouse();
             match kind {
                 1 => {
@@ -276,6 +283,27 @@ impl Native for Host {
             false
         }
     }
+    fn fullscreen(&self, _test_window: Option<usize>) -> bool {
+        fullscreen::active()
+    }
+    fn set_passive(&mut self, passive: bool) {
+        unsafe {
+            if passive {
+                let _: () = msg_send![self.window, resignKeyWindow];
+            }
+            let ignores = if passive { YES } else { NO };
+            let _: () = msg_send![self.window, setIgnoresMouseEvents:ignores];
+            self.passive = passive;
+            self.level = -1;
+        }
+    }
+    fn overlay_state(&self) -> (bool, bool) {
+        unsafe {
+            let visible: BOOL = msg_send![self.window, isVisible];
+            let ignores: BOOL = msg_send![self.window, ignoresMouseEvents];
+            (visible != NO, ignores != NO)
+        }
+    }
     fn set_visible(&mut self, show: bool) {
         unsafe {
             if show != self.show {
@@ -290,11 +318,13 @@ impl Native for Host {
     }
     fn present(&mut self, frame: Rect, radius: f32, screen: Screen, pin: bool, pixels: &Pixmap) {
         unsafe {
-            let level = if pin { 3isize } else { 0isize };
+            let level = if pin || self.passive { 3isize } else { 0isize };
             if level != self.level {
                 let _: () = msg_send![self.window,setLevel:level];
                 let item: Id = msg_send![self.menu,itemWithTag:3isize];
-                let _: () = msg_send![item,setState:pin as isize];
+                if !self.passive {
+                    let _: () = msg_send![item,setState:pin as isize];
+                }
                 self.level = level;
             }
             let b = bounds(frame.w, frame.h);
@@ -349,6 +379,9 @@ impl Native for Host {
                 self.process(event);
             }
             let _: () = msg_send![self.app, updateWindows];
+            if self.passive {
+                return QUEUE.with(|q| std::mem::take(&mut *q.borrow_mut()));
+            }
             let p = mouse();
             if !self.frame.contains(p) && panel_open {
                 let buttons: usize = msg_send![class!(NSEvent), pressedMouseButtons];
@@ -448,8 +481,13 @@ impl Native for Host {
     fn startup(&mut self, mode: Launch) -> io::Result<()> {
         write_login_item(&config::user_dir(), &std::env::current_exe()?, mode)
     }
-    fn checks(&mut self, _pin: bool, locked: bool) {
+    fn checks(&mut self, _pin: bool, locked: bool, game_mode: bool) {
         unsafe {
+            if self.game_mode != Some(game_mode) {
+                self.game_mode = Some(game_mode);
+                let item: Id = msg_send![self.menu,itemWithTag:8isize];
+                let _: () = msg_send![item,setState:game_mode as isize];
+            }
             if self.locked != Some(locked) {
                 self.locked = Some(locked);
                 let item: Id = msg_send![self.menu,itemWithTag:4isize];

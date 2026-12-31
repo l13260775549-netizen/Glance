@@ -24,6 +24,16 @@ Glance refreshes locally without calling a model, using an API key or spending e
 
 [Code signing policy](CODE_SIGNING.md) · [Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md)
 
+## Game mode
+
+Enabled by default. When a foreground app fills a display, Glance hides the overlay and keeps tracking tasks. Progress, requests for input and stalled tasks stay silent. The overlay returns when you leave full screen.
+
+When a tracked task finishes, fails or stops, a silent notice shows the outcome and count for about 2.4 seconds. It leaves out titles, project names and avatars. Clicks pass through and keyboard focus stays in the foreground app. Nearby results share one notice. Earlier results do not replay.
+
+<p align="center"><img src="docs/media/game-mode-en.png" width="333" alt="Example of three completions, one stop and two failures in a single result notice"></p>
+
+Toggle **Game mode · Hide in full screen** from the system tray, Mac menu bar or the overlay’s context menu. A normal maximized window usually leaves the overlay visible. Exclusive full-screen apps and protected video may cover the notice. Check the results after leaving full screen.
+
 ## Try sample tasks
 
 <p align="center"><img src="docs/media/demo-en.gif" width="700" alt="Three parallel tasks, one stalled at 42%, and a completion alert with two tasks still visible"></p>

@@ -3,6 +3,7 @@ use super::*;
 // The tray callback runs synchronously on the window's owning thread.
 thread_local! {pub(super) static MENU_LANG:Cell<Language>=const{Cell::new(Language::En)};}
 thread_local! {pub(super) static QUEUE:RefCell<Vec<Event>>=const{RefCell::new(Vec::new())};}
+thread_local! {pub(super) static GAME_MODE:Cell<bool>=const{Cell::new(true)};}
 pub(super) fn push(e: Event) {
     QUEUE.with(|v| v.borrow_mut().push(e))
 }
@@ -16,7 +17,13 @@ pub(super) unsafe fn create_tray_menu() -> HMENU {
         let s = msg.map_or("", |key| lang.text(key));
         if AppendMenuW(
             menu,
-            if id == 0 { MF_SEPARATOR } else { MF_STRING },
+            if id == 0 {
+                MF_SEPARATOR
+            } else if id == 8 && GAME_MODE.get() {
+                MF_STRING | MF_CHECKED
+            } else {
+                MF_STRING
+            },
             id as usize,
             wide(s).as_ptr(),
         ) == 0
@@ -51,6 +58,9 @@ unsafe fn context(hwnd: HWND) {
 }
 pub(super) unsafe extern "system" fn wnd(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match msg {
+        WM_NCHITTEST if GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT != 0 => {
+            return HTTRANSPARENT as isize
+        }
         WM_LBUTTONDOWN => {
             SetCapture(hwnd);
             push(Event::Down(mouse()))

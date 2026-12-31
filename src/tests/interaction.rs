@@ -74,7 +74,8 @@ fn pin_lock_sliders_restore_and_alt_scroll_persist() {
     d.render(105);
     d.render(600);
     assert_eq!(d.v.page, Page::Settings);
-    for a in [Action::Pin, Action::Lock, Action::Motion] {
+    assert!(d.v.cfg.game_mode);
+    for a in [Action::Pin, Action::Lock, Action::Motion, Action::GameMode] {
         d.exec(a);
     }
     assert!(!d.v.cfg.pin && d.v.cfg.locked && d.v.cfg.reduce_motion);
@@ -87,6 +88,7 @@ fn pin_lock_sliders_restore_and_alt_scroll_persist() {
     }
     let c = Config::load(dir.path());
     assert_eq!((c.scale, c.transparency), (200, 100));
+    assert!(!c.game_mode);
     assert_eq!(d.v.tasks[0].percent, 76);
     d.exec(Action::Reset);
     d.event(Event::Escape, 900);

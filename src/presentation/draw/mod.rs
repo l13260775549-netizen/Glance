@@ -1,6 +1,8 @@
 //! Shared Rust renderer. System fonts are mapped read-only, glyph coverage is
 //! cached. All bitmap data passed to the OS is premultiplied RGBA.
 mod canvas;
+mod notice;
+pub use notice::notice;
 mod text;
 pub use canvas::{rounded, Canvas};
 pub use text::{wrap_title, Text};

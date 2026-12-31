@@ -4,6 +4,12 @@
 
 ## [v0.4.3](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3) · 2026-12-31 UTC
 
+### 游戏模式
+
+- 全屏播放、游戏或演示时，默认隐藏浮窗。退出全屏后自动恢复，可从托盘、菜单栏和右键菜单切换。
+- 仅在跟踪中的任务完成、失败或停止时短暂显示结果。提示静音、可穿透、不抢焦点，合并连续结果，只显示状态和数量。
+- 增加双平台全屏窗口测试和四语明暗主题提示检查。独占全屏或受保护画面可能覆盖提示。
+
 ### 安装与来源验证
 
 - Mac 新增通用 DMG。打开后将 `Glance.app` 拖到「应用程序」即可安装。保留 Mac 通用 ZIP 和 Windows x64 便携 ZIP。
@@ -11,13 +17,19 @@
 - Windows ZIP 和 Mac 磁盘映像随附四语离线图文说明 `START-HERE.html`。Mac ZIP 也在应用的 `Contents/Resources` 中提供此文件。
 - 修复 Windows 集成测试中诊断文件被短暂占用时窗口提前退出的问题，补充真实文件占用回归测试。
 - 修复 Windows 在 Grok 钩子启动较慢时可能漏报事件的问题。已启用的项目可在原路径用相同标识重新执行 `--install-hooks` 更新命令。
-- Windows 上多个客户端同时写入时，为短暂的信箱锁冲突预留有限等待时间，减少工具完成事件丢失。保留 0.4.2 的进度算法、配置和客户端协议。Windows 程序仍未获发行商签名，Mac 应用采用本地临时签名，未经 Apple 公证。系统可能在首次启动时提示。
+- Windows 上多个客户端同时写入时，为短暂的信箱锁冲突预留有限等待时间，减少工具完成事件丢失。保留 0.4.2 的进度算法和客户端协议，兼容旧设置。Windows 程序仍未获发行商签名，Mac 应用采用本地临时签名，未经 Apple 公证。系统可能在首次启动时提示。
+
+### Game mode
+
+- Glance now hides automatically in full screen and returns when you leave. Toggle it from the tray, menu bar or context menu.
+- Only new completions, failures and stops appear in a silent, click-through notice. It keeps keyboard focus in the foreground app and groups recent results without exposing task names.
+- Native full-screen tests cover both platforms. Rendering checks cover four languages and both themes. Exclusive full-screen and protected content can obscure the notice.
 
 ### Installation and provenance
 
 - A universal Mac DMG adds drag-to-Applications installation. The Mac and Windows ZIP downloads remain available.
 - Three downloadable packages and both executables have GitHub build attestations. See the [Code signing policy](CODE_SIGNING.md), [Privacy](PRIVACY.md) and [Security](SECURITY.md).
-- The offline `START-HERE.html` guide covers installation and verification in four languages. The progress algorithm, settings and client protocols are unchanged.
+- The offline `START-HERE.html` guide covers installation and verification in four languages. The progress algorithm and client protocols are unchanged. Existing settings remain compatible.
 - Grok on Windows now keeps the PowerShell launcher alive for origin checks. Run `--install-hooks` again with the original path and client identifier to upgrade existing project hooks.
 - Windows hooks now wait briefly for a busy mailbox to reduce lost tool completions during concurrent activity.
 - Windows integration diagnostics now tolerate brief file locks. A regression test holds a real file handle during replacement.

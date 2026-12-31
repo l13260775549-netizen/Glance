@@ -72,6 +72,7 @@ jobs:
           python scripts/check-hooks.py "$app"
           python scripts/check-stdio.py "$app"
           python scripts/check-integration.py "$app"
+          python scripts/check-game-mode.py "$app"
           python scripts/check-languages.py "$app" --native
       - name: Generate GitHub build provenance for each download
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

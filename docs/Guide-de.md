@@ -109,6 +109,14 @@ Wenn neue Schritte hinzukommen, verteilt die App die verbleibenden Prozentpunkte
 
 Eine normale Aufgabe wird nach drei Minuten ohne Fortschritt rot. Liegen mindestens fünf Zeitmessungen vor, kann eine Warnung nach mindestens 90 Sekunden erscheinen, wenn die Pause mehr als doppelt so lang wie üblich ist. Bei einem laufenden Werkzeug wartet die App mindestens fünf Minuten. Die Warnung unterbricht die Aufgabe nicht.
 
+## Spielmodus
+
+Der Spielmodus ist standardmäßig aktiv. Sobald die App im Vordergrund einen Bildschirm ausfüllt, blendet Glance sein Fenster aus und verfolgt die Aufgaben im Hintergrund weiter. Fortschritte, Eingabeaufforderungen und stockende Aufgaben bleiben stumm. Nach dem Vollbild kehrt die Anzeige zurück.
+
+Wenn eine laufende Aufgabe abgeschlossen wird, fehlschlägt oder gestoppt wird, erscheint für etwa 2,4 Sekunden ein lautloser Hinweis mit Status und Anzahl. Titel, Projektnamen und Profilbilder bleiben verborgen. Klicks gelangen zur App darunter, der Tastaturfokus bleibt erhalten. Mehrere Ergebnisse in kurzer Folge erscheinen gemeinsam. Ältere Meldungen werden nicht wiederholt.
+
+Über **Spielmodus · Im Vollbild ausblenden** im Infobereich, in der Mac-Menüleiste oder im Kontextmenü lässt sich die Funktion umschalten. Bei normal maximierten Fenstern bleibt Glance meist sichtbar. Exklusiver Vollbildmodus oder geschützte Videos können den Hinweis verdecken. Die Ergebnisse sind nach dem Vollbild wieder sichtbar.
+
 ## Position und Aussehen
 
 Ziehe das Fenster an die gewünschte Stelle. Oben und unten ordnet es die Balken waagerecht an, links und rechts senkrecht. In der Mitte richtet es sich nach dem Bildschirmformat. Per Rechtsklick findest du **Immer im Vordergrund**, **Position sperren**, **Bewegung reduzieren** und **Nach oben**. Die Einstellungen erreichst du auch über die Menüleiste oder den Infobereich.

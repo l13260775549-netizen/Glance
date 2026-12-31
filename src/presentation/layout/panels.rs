@@ -4,11 +4,11 @@ impl View {
     pub(super) fn settings(&self, maxw: f32, maxh: f32) -> Layout {
         let lang = self.lang();
         let w = 384f32.min(maxw);
-        let h = 488f32.min(maxh);
+        let h = 521f32.min(maxh);
         let mut l = Layout::new(w, h, 29., 1.);
         let pad = (w * 0.055).clamp(10., 21.);
         let main = w - 2. * pad;
-        let fy = |y: f32| y * h / 488.;
+        let fy = |y: f32| y * h / 521.;
         l.add(rect(18., fy(15.), 36., 36.), Kind::Face, Action::Avatar);
         l.label(
             rect(66., fy(12.), w - 120., fy(24.)),
@@ -51,7 +51,7 @@ impl View {
         {
             let bw = (main - 14.) / 3.;
             l.add(
-                rect(pad + (bw + 7.) * i as f32, fy(443.), bw, fy(30.)),
+                rect(pad + (bw + 7.) * i as f32, fy(476.), bw, fy(30.)),
                 Kind::Button(label, false),
                 a,
             );
@@ -60,7 +60,7 @@ impl View {
     }
     fn appearance_controls(&self, l: &mut Layout, pad: f32, main: f32, h: f32) {
         let lang = self.lang();
-        let fy = |y: f32| y * h / 488.;
+        let fy = |y: f32| y * h / 521.;
         for (i, (label, val, frac, action)) in [
             (
                 lang.text(Msg::Size),
@@ -106,6 +106,11 @@ impl View {
             (lang.text(Msg::AlwaysOnTop), self.cfg.pin, Action::Pin),
             (lang.text(Msg::Lock), self.cfg.locked, Action::Lock),
             (
+                lang.text(Msg::GameMode),
+                self.cfg.game_mode,
+                Action::GameMode,
+            ),
+            (
                 lang.text(Msg::ReduceMotion),
                 self.cfg.reduce_motion,
                 Action::Motion,
@@ -125,13 +130,13 @@ impl View {
             );
             l.add(rect(pad, y, main, fy(33.)), Kind::Switch(value), action);
         }
-        l.item(rect(pad, fy(301.), main, 1.), Kind::Rule);
+        l.item(rect(pad, fy(334.), main, 1.), Kind::Rule);
     }
     fn startup_and_language(&self, l: &mut Layout, pad: f32, main: f32, h: f32) {
         let lang = self.lang();
-        let fy = |y: f32| y * h / 488.;
+        let fy = |y: f32| y * h / 521.;
         l.label(
-            rect(pad, fy(307.), main, fy(26.)),
+            rect(pad, fy(340.), main, fy(26.)),
             lang.text(Msg::Launch),
             13.,
             true,
@@ -143,17 +148,17 @@ impl View {
             (lang.text(Msg::Login), Launch::Login),
             (lang.text(Msg::Follow), Launch::Follow),
         ];
-        l.item(rect(pad, fy(335.), main, fy(32.)), Kind::Button("", false));
+        l.item(rect(pad, fy(368.), main, fy(32.)), Kind::Button("", false));
         for (i, (label, m)) in labels.into_iter().enumerate() {
             let bw = main / 3.;
             l.add(
-                rect(pad + bw * i as f32, fy(335.), bw, fy(32.)),
+                rect(pad + bw * i as f32, fy(368.), bw, fy(32.)),
                 Kind::Segment(label, self.cfg.launch == m),
                 Action::Launch(m),
             )
         }
         l.label(
-            rect(pad, fy(371.), main, fy(26.)),
+            rect(pad, fy(404.), main, fy(26.)),
             lang.text(Msg::Language),
             13.,
             true,
@@ -162,7 +167,7 @@ impl View {
         );
         if self.cfg.language.is_none() {
             l.label(
-                rect(pad, fy(371.), main, fy(26.)),
+                rect(pad, fy(404.), main, fy(26.)),
                 lang.native_name(),
                 12.,
                 false,
@@ -170,7 +175,7 @@ impl View {
                 RIGHT,
             );
         }
-        l.item(rect(pad, fy(399.), main, fy(32.)), Kind::Button("", false));
+        l.item(rect(pad, fy(432.), main, fy(32.)), Kind::Button("", false));
         let bw = main / (Language::ALL.len() + 1) as f32;
         for (i, choice) in std::iter::once(None)
             .chain(Language::ALL.map(Some))
@@ -180,7 +185,7 @@ impl View {
                 .map(Language::native_name)
                 .unwrap_or_else(|| lang.text(Msg::System));
             l.add(
-                rect(pad + bw * i as f32, fy(399.), bw, fy(32.)),
+                rect(pad + bw * i as f32, fy(432.), bw, fy(32.)),
                 Kind::Segment(name, self.cfg.language == choice),
                 Action::Language(choice),
             );

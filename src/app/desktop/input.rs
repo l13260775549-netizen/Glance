@@ -71,6 +71,7 @@ impl Desk {
             }
             Action::Pin => self.v.cfg.pin = !self.v.cfg.pin,
             Action::Lock => self.v.cfg.locked = !self.v.cfg.locked,
+            Action::GameMode => self.v.cfg.game_mode = !self.v.cfg.game_mode,
             Action::Motion => self.v.cfg.reduce_motion = !self.v.cfg.reduce_motion,
             Action::Reset => {
                 self.v.cfg.transparency = 20;

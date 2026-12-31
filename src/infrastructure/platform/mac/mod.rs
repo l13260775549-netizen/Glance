@@ -27,6 +27,7 @@ use std::{
 };
 use tiny_skia::Pixmap;
 mod events;
+mod fullscreen;
 mod host;
 mod login;
 use events::{content_class, menu, panel_class, queue, QUEUE};

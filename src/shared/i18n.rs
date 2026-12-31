@@ -87,6 +87,7 @@ catalog! {
     Glass: "玻璃透明度", "Glass transparency", "ガラスの透明度", "Glastransparenz";
     AlwaysOnTop: "置于顶层", "Always on top", "常に手前に表示", "Immer im Vordergrund";
     Lock: "锁定位置", "Lock position", "位置を固定", "Position sperren";
+    GameMode: "游戏模式 · 全屏隐藏", "Game mode · Hide in full screen", "ゲームモード・全画面で隠す", "Spielmodus · Im Vollbild ausblenden";
     ReduceMotion: "减少动态效果", "Reduce motion", "視差効果を減らす", "Bewegung reduzieren";
     Launch: "启动方式", "Launch", "起動方法", "Startverhalten";
     Manual: "手动", "Manually", "手動", "Manuell";
@@ -219,13 +220,14 @@ pub const DEMO_TITLES: [Msg; 6] = [
 ];
 
 // Shared menu order and command IDs. Each platform supplies its own native widgets.
-pub const MENU: [(u16, Option<Msg>); 9] = [
+pub const MENU: [(u16, Option<Msg>); 10] = [
     (1, Some(Msg::ShowTasks)),
     (2, Some(Msg::MenuSettings)),
     (6, Some(Msg::MenuAvatar)),
     (0, None),
     (3, Some(Msg::AlwaysOnTop)),
     (4, Some(Msg::Lock)),
+    (8, Some(Msg::GameMode)),
     (5, Some(Msg::MenuTop)),
     (0, None),
     (7, Some(Msg::MenuQuit)),
