@@ -98,7 +98,11 @@ class Session:
         deadline = time.monotonic() + limit
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:
-                raise RuntimeError(f"Window exited early ({self.proc.returncode}) at {label}")
+                _, err = self.proc.communicate(timeout=5)
+                detail = "redacted" if any(marker.encode() in err for marker in (PRIVATE, SESSION)) else (
+                    err[:500].decode("utf-8", "replace").strip()
+                )
+                raise RuntimeError(f"Window exited early ({self.proc.returncode}) at {label}: {detail}")
             try:
                 data = snapshot(self.profile / "hook-state.json")
                 assert PRIVATE.encode() not in data and SESSION.encode() not in data

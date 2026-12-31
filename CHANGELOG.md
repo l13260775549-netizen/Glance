@@ -9,6 +9,7 @@
 - Mac 新增通用 DMG。打开后将 `Glance.app` 拖到「应用程序」即可安装。保留 Mac 通用 ZIP 和 Windows x64 便携 ZIP。
 - 从本版开始，GitHub Actions 为三个安装包及两端可执行文件生成构建来源证明。发布者可按提交复核，用户可核对校验值和[证明](CODE_SIGNING.md)。新增[安全政策](SECURITY.md)和[隐私说明](PRIVACY.md)。
 - Windows ZIP 和 Mac 磁盘映像随附四语离线图文说明 `START-HERE.html`。Mac ZIP 也在应用的 `Contents/Resources` 中提供此文件。
+- 修复 Windows 集成测试中诊断文件被短暂占用时窗口提前退出的问题，补充真实文件占用回归测试。
 - 保留 0.4.2 的应用逻辑、配置和客户端协议。Windows 程序仍未获发行商签名，Mac 应用采用本地临时签名，未经 Apple 公证。系统可能在首次启动时提示。
 
 ### Installation and provenance
@@ -16,6 +17,7 @@
 - A universal Mac DMG adds drag-to-Applications installation. The Mac and Windows ZIP downloads remain available.
 - Three downloadable packages and both executables have GitHub build attestations. See the [Code signing policy](CODE_SIGNING.md), [Privacy](PRIVACY.md) and [Security](SECURITY.md).
 - The offline `START-HERE.html` guide covers installation and verification in four languages. Existing settings, integrations and application behavior are unchanged.
+- Windows integration diagnostics now tolerate brief file locks. A regression test holds a real file handle during replacement.
 - The Windows app remains unsigned. The Mac app is ad hoc signed without Apple notarization. OS warnings may still appear.
 
 ## [v0.4.2](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.2) · 2026-12-31

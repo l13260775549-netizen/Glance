@@ -194,6 +194,45 @@ pub(super) fn export_hooks(desk: &Desk, dir: &Path) -> io::Result<()> {
             })
         })
         .collect();
-    atomic(&dir.join("hook-state.json"), &serde_json::to_vec(&rows)?)?;
-    Ok(())
+    write_hook_state(&dir.join("hook-state.json"), &serde_json::to_vec(&rows)?)
+}
+
+// Only the opt-in integration observer writes this file. A concurrent reader
+// on Windows can briefly prevent the atomic rename. Keep the last complete
+// snapshot visible and propagate persistent errors within the test deadline.
+fn write_hook_state(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    #[cfg(windows)]
+    for ms in [8, 16, 32, 64, 128, 256, 512] {
+        match atomic(path, bytes) {
+            Err(e) if matches!(e.raw_os_error(), Some(5 | 32 | 33)) => {
+                std::thread::sleep(std::time::Duration::from_millis(ms));
+            }
+            result => return result,
+        }
+    }
+    atomic(path, bytes)
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn hook_snapshot_survives_a_windows_reader_blocking_replacement() {
+    use std::{fs, os::windows::fs::OpenOptionsExt, thread, time::Duration};
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("hook-state.json");
+    fs::write(&path, b"[]").unwrap();
+    let reader = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(&path)
+        .unwrap();
+    assert!(atomic(&path, b"blocked").is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"[]");
+    let unlock = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(80));
+        drop(reader);
+    });
+    write_hook_state(&path, b"[{}]").unwrap();
+    unlock.join().unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"[{}]");
 }
