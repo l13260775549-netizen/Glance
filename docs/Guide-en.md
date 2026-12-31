@@ -1,4 +1,4 @@
-# Glance 0.4.2
+# Glance 0.4.3
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -56,12 +56,34 @@ Run `.\Glance.exe --hooks-config kimi | Out-Host` on Windows or `"$glance" --hoo
 
 ## Install or update
 
-- **Mac** — Place `Glance.app` in a permanent location such as Applications, then double-click it. The universal build targets macOS 12 or later on Apple silicon and Intel.
+- **macOS 12+ · Apple silicon / Intel**　Open the DMG and drag **Glance.app** to Applications. Eject the image and open Glance from Applications. For the Mac ZIP, extract it before moving the app.
 - **Windows** — Extract the entire ZIP to a permanent folder and open `Glance.exe`. The x64 build targets Windows 10 or later.
 - **Update** — Quit Glance, replace it in the same location and reopen it. Codex can keep running. If you're moving from Codex Island, place the app beside the old app on Mac or the extracted `Glance` folder beside the old `Codex Island` folder on Windows. Open Glance once to reuse your settings and picture and update any matching login entry.
 - Before moving Glance to a new location, run `--remove-hooks` for each connected project. Run `--install-hooks` again from the new location. For Kimi, run `--hooks-config kimi` again and replace only the existing Glance rules in your personal configuration.
 - If you moved the app elsewhere, select your launch option again. If you use MCP, update `command` in your existing entry. Keep the server name to avoid registering it twice.
-- The Mac app has an ad hoc signature and has not been notarized by Apple. The Windows app has no publisher signature. Compare the ZIP's SHA-256 checksum with the entry in `SHA256SUMS.txt` on the release page.
+
+### Verify before opening
+
+[SHA256SUMS.txt](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/SHA256SUMS.txt) · [GitHub Attestations](https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md) · [Apple](https://support.apple.com/en-us/102445)
+
+Match the entire digest against the entry for the exact filename in this release. Run the relevant command in the downloads folder. For the Mac ZIP replace .dmg with .zip.
+
+**Windows · PowerShell**
+
+```powershell
+Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256
+```
+
+**macOS · Terminal**
+
+```sh
+shasum -a 256 Glance-macOS-Universal.dmg
+```
+
+- Windows has no publisher signature. If SmartScreen flags an unknown source, verify the download and its build provenance first. If a policy or system protection blocks execution, leave protection enabled and ask your administrator.
+- The Mac app is ad hoc signed and has no Apple notarization. Only for a developer verification alert, if you have checked the source and integrity and trust the copy, try opening it once, then choose Open Anyway for Glance in System Settings → Privacy & Security.
+
+**Stop if a digest differs, the file is damaged or the OS detects malware.**
 
 ## Read progress
 

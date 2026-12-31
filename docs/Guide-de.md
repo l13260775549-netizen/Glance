@@ -1,4 +1,4 @@
-# Glance 0.4.2
+# Glance 0.4.3
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -56,12 +56,34 @@ Die Voreinstellung **System** verwendet die erste unterstützte Sprache aus dein
 
 ## Installation und Update
 
-- **Mac** — Verschiebe `Glance.app` an einen festen Ort, etwa in den Ordner „Programme“, und öffne die App mit einem Doppelklick. Die Universalversion ist für macOS 12 oder neuer auf Macs mit Apple Chip oder Intel-Prozessor ausgelegt.
+- **macOS 12+ · Apple silicon / Intel**　Öffne das DMG und ziehe **Glance.app** nach „Programme“. Wirf das Image aus und starte Glance in „Programme“. Entpacke die ZIP-Version zuerst.
 - **Windows** — Entpacke die gesamte ZIP-Datei in einen festen Ordner und öffne `Glance.exe`. Die x64-Version ist für Windows 10 oder neuer ausgelegt.
 - **Update** — Beende Glance, ersetze die App am bisherigen Ort und öffne sie erneut. Codex kann weiterlaufen. Wenn du von Codex Island umsteigst, lege auf dem Mac `Glance.app` neben die alte App oder unter Windows den entpackten Ordner `Glance` neben den Ordner `Codex Island`. Öffne Glance einmal. Deine Einstellungen und dein Profilbild bleiben erhalten. Ein passender Autostarteintrag wird aktualisiert.
 - Entferne vor einem Umzug die Hooks in jedem verbundenen Projekt mit `--remove-hooks`. Installiere sie am neuen Ort mit `--install-hooks` erneut. Für Kimi führe `--hooks-config kimi` erneut aus und ersetze in deiner persönlichen Konfiguration nur die bisherigen Glance-Regeln.
 - Wenn du die App an einen anderen Ort verschoben hast, wähle die Startoption erneut. Bei einer vorhandenen MCP-Konfiguration genügt es, den Pfad unter `command` zu ändern. Behalte den Servernamen bei, damit der Dienst nur einmal registriert ist.
-- Die Mac-App hat eine Ad-hoc-Signatur und wurde von Apple nicht notarisiert. Die Windows-App hat keine Herausgebersignatur. Vergleiche die SHA-256-Prüfsumme der ZIP-Datei mit dem Eintrag in `SHA256SUMS.txt` auf der Release-Seite.
+
+### Vor dem Öffnen prüfen
+
+[SHA256SUMS.txt](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/SHA256SUMS.txt) · [GitHub Attestations](https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md) · [Apple](https://support.apple.com/de-de/102445)
+
+Vergleiche den vollständigen Hash mit dem Eintrag für denselben Dateinamen und dieselbe Version. Führe den passenden Befehl im Downloadordner aus. Für die Mac-ZIP-Datei ersetze .dmg durch .zip.
+
+**Windows · PowerShell**
+
+```powershell
+Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256
+```
+
+**macOS · Terminal**
+
+```sh
+shasum -a 256 Glance-macOS-Universal.dmg
+```
+
+- Die Windows-Version hat keine Herausgebersignatur. Prüfe Quelle und Herkunftsnachweis, falls SmartScreen warnt. Wenn eine Richtlinie oder das System die Ausführung sperrt, lass den Schutz aktiviert und frage die Systemverwaltung.
+- Die Mac-App ist ad hoc signiert und nicht von Apple notarisiert. Nur wenn die Warnung ausschließlich den unbekannten Entwickler betrifft und du der geprüften Datei vertraust, versuche zuerst, Glance zu öffnen. Wähle dann unter „Systemeinstellungen → Datenschutz & Sicherheit“ für Glance „Dennoch öffnen“.
+
+**Brich bei abweichender Prüfsumme, beschädigten Dateien oder einem Malwarefund ab.**
 
 ## Fortschritt verstehen
 

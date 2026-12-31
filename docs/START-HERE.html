@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Glance · 安装指南 / Installation / インストール / Installation</title>
+<style>
+:root{color-scheme:light dark;--paper:#f7f8fc;--ink:#162141;--card:#fff;--muted:#495778;--line:#d8dfec;--blue:#2344c9;--tint:#edf1ff;--tip:#ffefd9;--warn:#7e390b}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#10152a;--ink:#f4f6ff;--card:#1a233f;--muted:#c2cce5;--line:#374461;--blue:#a7bdff;--tint:#243058;--tip:#3a2c23;--warn:#ffd3a3}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1010px;margin:auto;padding:26px 32px 44px}
+header,nav,.brand,.diagram,.pair,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.brand{gap:10px;font-size:24px;font-weight:800;letter-spacing:-.6px}
+.brand svg{width:42px;height:42px}
+nav{flex-wrap:wrap;gap:4px}
+a{color:var(--blue);text-underline-offset:.2em}
+nav a{font-size:14px;font-weight:600;color:var(--muted);border-radius:9px;padding:7px 12px;text-decoration:none}
+a:hover,summary:hover{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.switch{position:absolute;top:0;left:0}
+article{display:none}
+#zh:target~main .zh,#en:target~main .en,#ja:target~main .ja,#de:target~main .de,main .zh{display:block}
+#en:target~main .zh,#ja:target~main .zh,#de:target~main .zh{display:none}
+nav [href="#zh"],#en:target~main [href="#en"],#ja:target~main [href="#ja"],#de:target~main [href="#de"]{background:var(--ink);color:var(--paper)}
+#en:target~main [href="#zh"],#ja:target~main [href="#zh"],#de:target~main [href="#zh"]{background:none;color:var(--muted)}
+h1{font-size:clamp(29px,4.3vw,48px);line-height:1.18;margin:36px 0 14px;letter-spacing:-.035em}
+p{margin:0 0 12px}
+.intro{color:var(--muted);max-width:880px}
+code{font: .9em/1.55 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+summary{color:var(--blue);font-weight:650;cursor:pointer}
+pre{background:var(--tint);padding:12px;border-radius:10px;white-space:pre-wrap}
+.pair{align-items:stretch;gap:18px;margin:25px 0 18px}
+section details{margin-top:auto}
+section{display:flex;flex-direction:column;flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+h2{margin:0;line-height:1.3;font-size:23px;letter-spacing:-.025em}
+small,footer{font-size:14px;color:var(--muted)}
+.diagram{justify-content:space-evenly;gap:4px;margin:18px 0 16px;background:var(--tint);border-radius:14px;min-height:124px;text-align:center}
+figure{display:grid;place-items:center;gap:5px;margin:0;width:40%;font-weight:650;font-size:13px;overflow-wrap:anywhere}
+figure svg{width:54px;height:54px}
+.arrow{width:28px;color:var(--blue);flex-shrink:0}
+aside{background:var(--tip);color:var(--warn);border-radius:14px;padding:14px 18px;font-size:15px}
+footer{margin-top:22px}
+@media(max-width:740px){.pair{flex-direction:column}main{padding:20px}section{padding:18px}h1{margin-top:26px}nav a{padding:6px 8px}}
+@media print{nav,footer{display:none}.pair{flex-direction:column}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <symbol id="app" viewBox="0 0 64 64">
+   <!-- Original 64px resource from assets/glance.ico -->
+   <image width="64" height="64" href="data:image/png;base64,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"/>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 64 64">
+   <path fill="#247ed2" d="M3 14q0-5 5-5h17l6 6h25q5 0 5 5v29q0 5-5 5H8q-5 0-5-5z"/>
+   <rect x="3" y="20" width="58" height="34" rx="5" fill="#63bcf8"/>
+   <path fill="none" stroke="#135890" stroke-width="3.6" stroke-linecap="round" d="m23 45 10-17m-3 0 10 17m-18-5h20"/>
+  </symbol>
+  <symbol id="zip" viewBox="0 0 64 64">
+   <path fill="#fff" stroke="#8394cb" stroke-width="2" d="M12 6h28l12 12v40H12z"/>
+   <path fill="#c1cdeb" d="M40 6v12h12z"/>
+   <path fill="#52679f" d="M25 6h5v5h-5zm5 5h5v5h-5zm-5 5h5v5h-5zm5 5h5v5h-5zm-5 5h5v5h-5z"/>
+   <rect x="24" y="32" width="12" height="15" rx="3" stroke="#bc7404" fill="#ffd96b" stroke-width="2"/>
+   <rect x="27" y="39" width="6" height="4" rx="1" fill="#fff"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 32 20"><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="M2 10h27m-8-8 8 8-8 8"/></symbol>
+ </defs>
+</svg>
+<span class="switch" id="zh"></span><span class="switch" id="en"></span><span class="switch" id="ja"></span><span class="switch" id="de"></span>
+<main>
+<header>
+ <div class="brand"><svg aria-hidden="true"><use href="#app"/></svg>Glance</div>
+ <nav aria-label="Language">
+  <a href="#zh" lang="zh-Hans">简体中文</a><a href="#en" lang="en">English</a>
+  <a href="#ja" lang="ja">日本語</a><a href="#de" lang="de">Deutsch</a>
+ </nav>
+</header>
+<article class="zh" lang="zh-Hans">
+ <h1>第一次打开余光</h1>
+ <p class="intro">退出旧版。找到发布页里的 <code>SHA256SUMS.txt</code>，核对下载文件的名称和完整校验值。</p>
+ <details><summary>如何核对 SHA-256？</summary>
+  <p>在下载文件夹中打开终端。Windows 使用 PowerShell，Mac 使用「终端」。下载 Mac ZIP 时，请把下方命令中的 .dmg 改为 .zip。</p>
+  <pre><code>Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256</code></pre>
+  <pre><code>shasum -a 256 Glance-macOS-Universal.dmg</code></pre>
+ </details>
+ <div class="pair">
+  <section>
+   <h2>Windows</h2><small>Windows 10 / 11 · x64</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#zip"/></svg><figcaption>ZIP</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.exe</figcaption></figure></div>
+   <p>将整个 ZIP 解压到固定文件夹，再双击 <b>Glance.exe</b>。浮窗默认置顶，右键可退出。</p>
+   <details><summary>Windows 提示发行商未知</summary><p>当前版本没有 Windows 发行商签名。请先核对发布来源、校验值及构建证明。若系统或组织阻止运行，请保持防护开启，联系管理员。</p></details>
+  </section>
+  <section>
+   <h2>macOS</h2><small>macOS 12+ · Apple silicon + Intel</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.app</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#folder"/></svg><figcaption>应用程序</figcaption></figure></div>
+   <p>打开 DMG，把 <b>Glance.app</b> 拖入「应用程序」。推出磁盘映像，从「应用程序」中打开。使用 ZIP 时，先解压再移动。</p>
+   <details><summary>Mac 提示无法验证开发者</summary><p>本版使用本地临时签名，未经 Apple 公证。仅在警告针对未验证开发者、已确认来源和完整性并愿意信任时，尝试打开一次后，在「系统设置 → 隐私与安全性」中为余光选择「仍要打开」。</p></details>
+  </section>
+ </div>
+ <aside>若校验值不一致、程序损坏或系统检测到恶意软件，请停止安装。不要关闭系统防护。</aside>
+ <footer>
+  <a href="https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3">GitHub · v0.4.3</a>
+  <a href="https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md">来源证明与签名说明</a>
+  <a href="https://support.apple.com/zh-cn/102445">Apple 安全指南</a>
+ </footer>
+</article>
+<article class="en" lang="en">
+ <h1>Get started with Glance</h1>
+ <p class="intro">Quit any older version. Compare the downloaded file with <code>SHA256SUMS.txt</code> on the same GitHub release. Match the exact filename and the full digest.</p>
+ <details><summary>How do I check SHA-256?</summary>
+  <p>Open PowerShell on Windows or Terminal on Mac in your downloads folder. For a Mac ZIP, change .dmg to .zip below.</p>
+  <pre><code>Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256</code></pre>
+  <pre><code>shasum -a 256 Glance-macOS-Universal.dmg</code></pre>
+ </details>
+ <div class="pair">
+  <section>
+   <h2>Windows</h2><small>Windows 10 / 11 · x64</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#zip"/></svg><figcaption>ZIP</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.exe</figcaption></figure></div>
+   <p>Extract the entire ZIP to a permanent folder. Open <b>Glance.exe</b>. Right-click the floating window to quit.</p>
+   <details><summary>Unknown Windows publisher</summary><p>This version has no Windows publisher signature. Verify the download source, checksum and build provenance. If the OS or an administrator blocks the app, leave protection on and ask your administrator.</p></details>
+  </section>
+  <section>
+   <h2>macOS</h2><small>macOS 12+ · Apple silicon + Intel</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.app</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#folder"/></svg><figcaption>Applications</figcaption></figure></div>
+   <p>Open the DMG and drag <b>Glance.app</b> to Applications. Eject the disk image, then launch the copy in Applications. For a ZIP, extract it before moving the app.</p>
+   <details><summary>Mac cannot verify the developer</summary><p>The app is ad hoc signed without Apple notarization. Only for an unidentified-developer alert, after verifying the source and integrity and deciding to trust this copy, try opening it once. In System Settings → Privacy &amp; Security, select Open Anyway for Glance.</p></details>
+  </section>
+ </div>
+ <aside>Stop if the checksum differs, the file is damaged or malware is detected. Keep system protections enabled.</aside>
+ <footer>
+  <a href="https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3">GitHub · v0.4.3</a>
+  <a href="https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md">Provenance and signing</a>
+  <a href="https://support.apple.com/en-us/102445">Apple safety guide</a>
+ </footer>
+</article>
+<article class="ja" lang="ja">
+ <h1>Glance を初めて開く</h1>
+ <p class="intro">旧版を終了します。GitHub の同じリリースにある <code>SHA256SUMS.txt</code> で、ダウンロードしたファイルの名前とハッシュ値全体を照合してください。</p>
+ <details><summary>SHA-256 の確認方法</summary>
+  <p>ダウンロード先のフォルダーで Windows は PowerShell、Mac はターミナルを開きます。Mac 版 ZIP の場合は .dmg を .zip に置き換えます。</p>
+  <pre><code>Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256</code></pre>
+  <pre><code>shasum -a 256 Glance-macOS-Universal.dmg</code></pre>
+ </details>
+ <div class="pair">
+  <section>
+   <h2>Windows</h2><small>Windows 10 / 11 · x64</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#zip"/></svg><figcaption>ZIP</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.exe</figcaption></figure></div>
+   <p>ZIP 全体を固定のフォルダーに展開して <b>Glance.exe</b> を開きます。終了するときはフローティングウィンドウを右クリックします。</p>
+   <details><summary>発行元を確認できない場合</summary><p>この Windows 版に発行元の署名はありません。入手元、ハッシュ値、ビルドの来歴を確認してください。システムや組織が実行を禁止している場合は、保護を維持して管理者に相談してください。</p></details>
+  </section>
+  <section>
+   <h2>macOS</h2><small>macOS 12+ · Apple silicon + Intel</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.app</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#folder"/></svg><figcaption>アプリケーション</figcaption></figure></div>
+   <p>DMG を開き、<b>Glance.app</b> を「アプリケーション」にドラッグします。ディスクイメージを取り出し、コピーしたアプリを開きます。ZIP 版は先に展開してください。</p>
+   <details><summary>開発元を確認できない場合</summary><p>アドホック署名済みで Apple の公証は受けていません。開発元に関する警告のみで、入手元と完全性を確認し信頼できる場合に限り、一度開こうとした後に「システム設定」→「プライバシーとセキュリティ」で Glance の「このまま開く」を選択します。</p></details>
+  </section>
+ </div>
+ <aside>ハッシュ値が一致しない、ファイルが破損している、またはマルウェアが検出された場合は中止し、保護機能を無効にしないでください。</aside>
+ <footer>
+  <a href="https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3">GitHub · v0.4.3</a>
+  <a href="https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md">ビルドの来歴と署名</a>
+  <a href="https://support.apple.com/ja-jp/102445">Apple の安全ガイド</a>
+ </footer>
+</article>
+<article class="de" lang="de">
+ <h1>Glance zum ersten Mal öffnen</h1>
+ <p class="intro">Beende die alte Version. Vergleiche die heruntergeladene Datei mit <code>SHA256SUMS.txt</code> aus demselben GitHub-Release. Dateiname und vollständige Prüfsumme müssen übereinstimmen.</p>
+ <details><summary>Wie prüfe ich SHA-256?</summary>
+  <p>Öffne im Downloadordner PowerShell unter Windows oder das Terminal auf dem Mac. Bei der Mac-ZIP-Datei ersetze .dmg durch .zip.</p>
+  <pre><code>Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256</code></pre>
+  <pre><code>shasum -a 256 Glance-macOS-Universal.dmg</code></pre>
+ </details>
+ <div class="pair">
+  <section>
+   <h2>Windows</h2><small>Windows 10 / 11 · x64</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#zip"/></svg><figcaption>ZIP</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.exe</figcaption></figure></div>
+   <p>Entpacke die gesamte ZIP-Datei in einen festen Ordner. Öffne <b>Glance.exe</b>. Per Rechtsklick auf das schwebende Fenster kannst du Glance beenden.</p>
+   <details><summary>Unbekannter Herausgeber</summary><p>Die Windows-Version hat keine Herausgebersignatur. Prüfe die Quelle, die Prüfsumme und den Herkunftsnachweis. Bei einer Systemsperre lass den Schutz aktiv und frage die Systemverwaltung.</p></details>
+  </section>
+  <section>
+   <h2>macOS</h2><small>macOS 12+ · Apple silicon + Intel</small>
+   <div class="diagram"><figure><svg aria-hidden="true"><use href="#app"/></svg><figcaption>Glance.app</figcaption></figure><svg class="arrow" viewBox="0 0 32 20" aria-hidden="true"><use href="#arrow"/></svg><figure><svg aria-hidden="true"><use href="#folder"/></svg><figcaption>Programme</figcaption></figure></div>
+   <p>Öffne die DMG-Datei und ziehe <b>Glance.app</b> in „Programme“. Wirf das Image aus und starte die Kopie in „Programme“. Die ZIP-Datei musst du zuerst entpacken.</p>
+   <details><summary>Entwickler nicht verifizierbar</summary><p>Die App ist ad hoc signiert und nicht von Apple notarisiert. Nur bei einer Warnung zum unbekannten Entwickler und nach Prüfung von Quelle und Integrität kannst du einer vertrauenswürdigen Kopie eine Ausnahme erteilen. Versuche zuerst, Glance zu öffnen. Wähle unter „Systemeinstellungen → Datenschutz &amp; Sicherheit“ für Glance „Dennoch öffnen“.</p></details>
+  </section>
+ </div>
+ <aside>Bei falscher Prüfsumme, beschädigten Dateien oder einem Malwarefund brich die Installation ab. Lass die Schutzfunktionen eingeschaltet.</aside>
+ <footer>
+  <a href="https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3">GitHub · v0.4.3</a>
+  <a href="https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md">Herkunft und Signaturen</a>
+  <a href="https://support.apple.com/de-de/102445">Apple-Sicherheitshinweise</a>
+ </footer>
+</article>
+</main>
+</body>
+</html>

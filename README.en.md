@@ -9,18 +9,20 @@ Glance is a small Rust desktop overlay for macOS and Windows. It brings Codex, G
 
 Glance refreshes locally without calling a model, using an API key or spending extra model tokens. Your coding clients' own subscriptions and usage charges still apply.
 
-## Download v0.4.2
+## Download v0.4.3
 
-| System | Download | Start |
+| System | Download | Install |
 | --- | --- | --- |
-| Windows 10 or 11, x64 | [Portable Windows ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-Windows-x64.zip) | Extract the entire archive to a permanent folder and open `Glance.exe`. |
-| macOS 12 or later, Apple silicon or Intel | [Universal Mac ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-macOS-Universal.zip) | Unzip, move `Glance.app` to Applications and open it. |
+| Windows 10 or 11, x64 | [Portable ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-Windows-x64.zip) | Extract the entire archive to a permanent folder and open `Glance.exe`. |
+| macOS 12 or later, Apple silicon and Intel | [Universal DMG](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-macOS-Universal.dmg) · [ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-macOS-Universal.zip) | Drag `Glance.app` to Applications and launch it there. |
 
-[SHA-256 checksums](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/SHA256SUMS.txt) · [Release notes](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.2) · [Changelog](CHANGELOG.md) · [Build from source](docs/Development.md)
+[SHA-256 checksums](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/SHA256SUMS.txt) · [Release notes](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3) · [Changelog](CHANGELOG.md) · [Build from source](docs/Development.md)
 
-The Windows build is unsigned. The Mac app has an ad hoc signature and has not been notarized by Apple. Check your archive's SHA-256 checksum before opening it.
+**First launch** · See `START-HERE.html` in the Windows ZIP or Mac disk image for an illustrated guide in four languages. All three packages and their executables have GitHub build provenance. Windows has no publisher signature and the Mac app is ad hoc signed without Apple notarization. System warnings may still appear. [Verify your download](docs/Guide-en.md#install-or-update).
 
-**Upgrading from 0.4.1?** Quit Glance and replace it in the same location. This release organizes the Rust app and Python tools by feature while keeping the interface, command-line options and protocols intact. If you move Glance, remove project hooks before the move and reinstall them from the new location. Update any Kimi and MCP paths manually. [Upgrade steps](docs/Guide-en.md#install-or-update)
+**Upgrading** · Quit Glance and replace it in the same location. If you move it, remove project hooks first and reinstall them from the new location. Update Kimi and MCP paths manually. [Upgrade steps](docs/Guide-en.md#install-or-update).
+
+[Code signing policy](CODE_SIGNING.md) · [Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md)
 
 ## Try sample tasks
 

@@ -8,7 +8,8 @@ from .. import PROJECT, version
 
 # Only project inputs and public docs. Never include profiles or test data.
 SOURCE_FILES = ("Cargo.toml", "Cargo.lock", "build.rs", "README.md", "README.en.md",
-                "LICENSE", ".gitignore", "CHANGELOG.md")
+                "LICENSE", ".gitignore", "CHANGELOG.md", "SECURITY.md", "PRIVACY.md",
+                "CODE_SIGNING.md", "docs/START-HERE.html")
 SOURCE_PATTERNS = (
     "src/**/*.rs", "examples/*.rs", "docs/*.md", "docs/media/*.png", "docs/media/*.gif",
     "scripts/*.swift", "scripts/*.py", "scripts/glance_tools/**/*.py", "scripts/*.cjs", "scripts/*.ps1", "scripts/*.sh",
@@ -65,7 +66,7 @@ def bundle_windows():
     exe = out / "Glance.exe"
     assert exe.read_bytes()[:2] == b"MZ"
     with ZipFile(out / "Glance-Windows-x64.zip", "w", compression=ZIP_DEFLATED, compresslevel=9) as z:
-        for entry in (exe, PROJECT / "LICENSE", PROJECT / "docs/使用说明.md",
+        for entry in (exe, PROJECT / "LICENSE", PROJECT / "docs/使用说明.md", PROJECT / "docs/START-HERE.html",
                       *sorted((PROJECT / "docs").glob("Guide-*.md")),
                       PROJECT / "assets/THIRD-PARTY-NOTICES.txt", PROJECT / "assets/OFL.txt"):
             z.write(entry, "Glance/" + entry.name)

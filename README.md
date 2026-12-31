@@ -18,18 +18,20 @@
 
 浮窗在本机刷新，不调用模型，不需要 API Key，也不额外消耗模型 token。你在各客户端运行的任务仍按各自的订阅或用量计费。
 
-## 下载 v0.4.2 正式版
+## 下载 v0.4.3 正式版
 
-| 系统 | 下载 | 打开方式 |
+| 系统 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [Windows 便携版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-Windows-x64.zip) | 完整解压到固定文件夹，双击 `Glance.exe` |
-| macOS 12 及以上，Apple 芯片或 Intel | [Mac 通用版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/Glance-macOS-Universal.zip) | 解压后把 `Glance.app` 移到「应用程序」，双击打开 |
+| Windows 10 / 11 x64 | [便携版 ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-Windows-x64.zip) | 完整解压到固定目录，打开 `Glance.exe` |
+| macOS 12 及以上，Apple 芯片或 Intel | [通用版 DMG](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-macOS-Universal.dmg) · [ZIP](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/Glance-macOS-Universal.zip) | 将 `Glance.app` 拖到「应用程序」，从那里启动 |
 
-[SHA-256 校验值](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.2/SHA256SUMS.txt) · [发布说明](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.2) · [更新日志](CHANGELOG.md) · [从源码构建](docs/Development.md)
+[SHA-256 校验值](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/SHA256SUMS.txt) · [发布说明](https://github.com/l13260775549-netizen/Glance/releases/tag/v0.4.3) · [更新日志](CHANGELOG.md) · [从源码构建](docs/Development.md)
 
-Windows 版没有发行商签名。Mac 版使用本地临时签名，未经过 Apple 公证。请在打开前核对下载包的 SHA-256 校验值。
+**首次打开**　Windows ZIP 和 Mac 磁盘映像内有四语图文指南 `START-HERE.html`。三个安装包与程序均可核验 GitHub 构建来源。Windows 版没有发行商签名，Mac 版使用临时签名，未经 Apple 公证，首次打开仍可能收到提示。[查看安全提示与校验步骤](docs/使用说明.md#第一次打开)
 
-**从 0.4.1 升级**　退出余光，在原位置替换程序即可。本次重构按功能整理了 Rust 应用和 Python 工具，保留原有界面、命令行参数和通信协议。若要更换安装位置，请先卸载项目钩子，再从新位置重新安装。Kimi 和 MCP 的路径需要手动更新。[查看升级步骤](docs/使用说明.md#升级与迁移)
+**从旧版升级**　退出余光后在原位置替换即可。若更换安装位置，请先卸载项目钩子，再从新位置重新安装。Kimi 和 MCP 的路径需要手动更新。[查看升级步骤](docs/使用说明.md#升级与迁移)
+
+[Code signing policy · 签名与来源](CODE_SIGNING.md) · [隐私说明](PRIVACY.md) · [报告安全问题](SECURITY.md)
 
 ## 预览任务
 

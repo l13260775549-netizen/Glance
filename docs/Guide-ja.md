@@ -1,4 +1,4 @@
-# Glance 0.4.2 日本語ガイド
+# Glance 0.4.3 日本語ガイド
 
 [简体中文](使用说明.md) · [English](Guide-en.md) · [日本語](Guide-ja.md) · [Deutsch](Guide-de.md)
 
@@ -56,12 +56,34 @@ Windows では `.\Glance.exe --hooks-config kimi | Out-Host`、macOS では Glan
 
 ## インストールと更新
 
-- **Mac**　`Glance.app` を「アプリケーション」などの固定の場所に移し、ダブルクリックします。対象は Apple シリコンまたは Intel 搭載の Mac で、macOS 12 以降です。
+- **macOS 12+ · Apple silicon / Intel**　DMG を開き、**Glance.app** を「アプリケーション」にドラッグします。イメージを取り出し、「アプリケーション」から開きます。ZIP 版は先に展開します。
 - **Windows**　ZIP ファイルをフォルダーにすべて展開し、`Glance.exe` を開きます。対象は Windows 10 以降の x64 版です。
 - **更新**　Glance を終了し、同じ場所でアプリを入れ替えて開き直します。Codex はそのまま使えます。Codex Island から移行する場合は、Mac では旧版と同じフォルダーに `Glance.app` を置きます。Windows では展開した `Glance` フォルダーを旧版の `Codex Island` フォルダーと同じ階層に置きます。Glance を一度開くと、設定と画像が引き継がれ、パスが一致する自動起動の登録も更新されます。
 - Glance の保存場所を変える場合は、移動前に各プロジェクトで `--remove-hooks` を実行し、移動後に `--install-hooks` で再登録します。Kimi を使う場合は `--hooks-config kimi` を再実行し、個人設定にある Glance の既存ルールだけを置き換えます。
 - 別の場所に移した場合は起動方法を選び直してください。すでに MCP を設定済みの場合はサーバー名をそのままにして、既存の設定の `command` だけを新しいパスに変更します。
-- Mac 版はアドホック署名済みで、Apple の公証は受けていません。Windows 版には発行元の署名がありません。ZIP ファイルの SHA-256 ハッシュ値をリリースページの `SHA256SUMS.txt` と照合してください。
+
+### 開く前の確認
+
+[SHA256SUMS.txt](https://github.com/l13260775549-netizen/Glance/releases/download/v0.4.3/SHA256SUMS.txt) · [GitHub Attestations](https://github.com/l13260775549-netizen/Glance/blob/v0.4.3/CODE_SIGNING.md) · [Apple](https://support.apple.com/ja-jp/102445)
+
+同じリリースのファイル名とハッシュ値全体を照合してください。ダウンロード先で以下のコマンドを実行します。Mac 版 ZIP の場合は .dmg を .zip に置き換えます。
+
+**Windows · PowerShell**
+
+```powershell
+Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256
+```
+
+**macOS · Terminal**
+
+```sh
+shasum -a 256 Glance-macOS-Universal.dmg
+```
+
+- Windows 版には発行元の署名がありません。SmartScreen による警告が出たら、入手元とビルドの来歴を確認します。システムに禁止されている場合は、保護を維持して管理者に相談してください。
+- Mac 版はアドホック署名済みで Apple の公証はありません。開発元の確認に関する警告だけが表示され、入手元と完全性を確認して信頼できる場合のみ、一度起動を試した後「システム設定」→「プライバシーとセキュリティ」で Glance の「このまま開く」を選びます。
+
+**ハッシュ値が異なる、破損している、またはマルウェアが検出された場合は中止してください。**
 
 ## 進捗の見方
 

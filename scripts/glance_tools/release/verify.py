@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 from .. import PROJECT as root, version
 from ..runtime import workspace
+from .dmg import verify_image
 from .windows import check_pe
 
 names = {'zh-Hans':'余光', 'en':'Glance', 'ja':'Glance', 'de':'Glance'}
@@ -80,11 +81,14 @@ def check_mac(out, docs, languages, tag):
         with workspace("unpack") as tmp:
             run('ditto', '-x', '-k', maczip, tmp)
             run('codesign', '--verify', '--deep', '--strict', Path(tmp) / app.name)
-        result.update(universal=True, ad_hoc_signature_checked=True, extracted_signature_checked=True)
+        verify_image(out)
+        result.update(dmg_checked=True, universal=True, ad_hoc_signature_checked=True, extracted_signature_checked=True)
     return result
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("Run release checks with assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, default=root / 'outputs', nargs='?')
     platform = parser.add_mutually_exclusive_group()
@@ -94,7 +98,7 @@ def main():
     out = args.directory.resolve()
     tag = version()
     docs = [root / "LICENSE", root / "assets/OFL.txt", root / "assets/THIRD-PARTY-NOTICES.txt",
-            root / "docs/使用说明.md"]
+            root / "docs/使用说明.md", root / "docs/START-HERE.html"]
     docs.extend(root / "docs" / f"Guide-{lang}.md" for lang in ("en", "ja", "de"))
     result = dict(languages=tuple(names), localized_names=names)
     if not args.macos_only:
@@ -102,6 +106,6 @@ def main():
     if not args.windows_only:
         result["mac"] = check_mac(out, docs, result["languages"], tag)
     if not args.windows_only and not args.macos_only:
-        files = ("Glance-macOS-Universal.zip", "Glance-Windows-x64.zip", "Glance.exe")
+        files = ("Glance-macOS-Universal.dmg", "Glance-macOS-Universal.zip", "Glance-Windows-x64.zip", "Glance.exe")
         result["sha256"] = {name: sha256((out / name).read_bytes()).hexdigest() for name in files}
     print(json.dumps(result, indent=2))

@@ -6,7 +6,7 @@ target="${CARGO_TARGET_DIR:-target}"
 app="$out/Glance.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/Info.plist "$app/Contents/Info.plist"
-cp LICENSE assets/OFL.txt assets/THIRD-PARTY-NOTICES.txt docs/使用说明.md docs/Guide-*.md "$app/Contents/Resources/"
+cp LICENSE assets/OFL.txt assets/THIRD-PARTY-NOTICES.txt docs/使用说明.md docs/Guide-*.md docs/START-HERE.html "$app/Contents/Resources/"
 cp -R assets/*.lproj "$app/Contents/Resources/"
 plutil -lint "$app/Contents/Resources/"*.lproj/InfoPlist.strings
 plutil -lint "$app/Contents/Info.plist"
@@ -22,3 +22,4 @@ codesign --verify --deep --strict --verbose=2 "$app"
 # Do not publish local extended attributes, Finder data or access lists.
 ditto -c -k --keepParent --norsrc --noextattr --noacl "$app" "$out/Glance-macOS-Universal.zip"
 python3 scripts/zip-utf8.py "$out/Glance-macOS-Universal.zip"
+python3 -m scripts.glance_tools.release.dmg "$out"

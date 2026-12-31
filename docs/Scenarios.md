@@ -77,4 +77,4 @@ shasum -a 256 Glance-macOS-Universal.zip
 Get-FileHash .\Glance-Windows-x64.zip -Algorithm SHA256
 ```
 
-校验值可用于检查下载内容是否与发布的文件一致。Mac 预览版未经 Apple 公证，Windows 版没有发行商签名。若系统拦截或你不确定文件来源，可查看[自行构建步骤](Development.md)。
+校验值可用于检查下载内容是否与发布的文件一致。Mac 版提供 DMG 和 ZIP，未经 Apple 公证，Windows 版没有发行商签名。若系统拦截或你不确定文件来源，可查看[自行构建步骤](Development.md)。

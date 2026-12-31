@@ -26,7 +26,7 @@ try {
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $dist "Glance.exe")
     Copy-Item -LiteralPath $exe -Destination (Join-Path $Output "Glance.exe")
-    Copy-Item -Path "LICENSE","assets\OFL.txt","assets\THIRD-PARTY-NOTICES.txt","docs\Guide-*.md","docs\使用说明.md" -Destination $dist
+    Copy-Item -Path "LICENSE","assets\OFL.txt","assets\THIRD-PARTY-NOTICES.txt","docs\Guide-*.md","docs\使用说明.md","docs\START-HERE.html" -Destination $dist
     Compress-Archive -Path $dist -DestinationPath (Join-Path $Output "Glance-Windows-x64.zip") -Force
     Write-Output "Windows x64 build and unit tests completed."
 } finally {
